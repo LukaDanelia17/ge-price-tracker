@@ -245,7 +245,7 @@ footer p { margin: 0 0 8px; max-width: 820px; }
   </section>
 
   <footer>
-    <p>ფასები: zoommer.ge, ee.ge, kontakt.ge (პირდაპირ მაღაზიების საიტებიდან) და alta.ge (gamige.com-ის მეშვეობით).</p>
+    <p>ფასები: zoommer.ge, ee.ge, kontakt.ge, pcshop.ge (პირდაპირ მაღაზიების საიტებიდან) და alta.ge (gamige.com-ის მეშვეობით).</p>
     <p id="foot-gen"></p>
   </footer>
 </main>
@@ -254,7 +254,7 @@ footer p { margin: 0 0 8px; max-width: 820px; }
 <script>
 const $ = id => document.getElementById(id);
 const R = JSON.parse($("data").textContent);
-const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge"};
+const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge", pcshop: "pcshop.ge"};
 const CAT = {smartphones: "ტელეფონები", laptops: "ლეპტოპები", tvs: "ტელევიზორები",
              headphones: "ყურსასმენები", large_appliances: "მსხვილი ტექნიკა"};
 const ICON = {
@@ -302,7 +302,7 @@ $("lede").replaceChildren(rich(
   "ოთხ ქართულ მაღაზიაში ", int(T.products), " ნივთის ფასს ვადევნეთ თვალი. შემოწმებული ", int(checked),
   " ფასდაკლებიდან ", `${share}%`, " ყალბი ან გაზვიადებული აღმოჩნდა, ", int(T.perm),
   ` ნივთზე კი ერთი და იგივე „ფასდაკლება“ ${R.perm_days}+ დღეა უცვლელად აწერია.`));
-$("period").textContent = `მონაცემები: ${day(R.since)} – ${dateTime(R.generated)} · zoommer.ge, ee.ge, kontakt.ge, alta.ge`;
+$("period").textContent = `მონაცემები: ${day(R.since)} – ${dateTime(R.generated)} · zoommer.ge, ee.ge, kontakt.ge, pcshop.ge, alta.ge`;
 $("foot-gen").textContent = "განახლდა " + dateTime(R.generated) + ". რეპორტი ყოველი შემოწმების შემდეგ თავიდან იწყობა.";
 for (const [n, label, cls] of [
   [int(T.on_sale), "ნივთი „ფასდაკლებით“", ""],

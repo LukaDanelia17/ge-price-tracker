@@ -202,6 +202,106 @@ def parse_kontakt(store: str, category: str, products: list[dict]) -> list[Item]
     return items
 
 
+def pcshop_money(text: str | None) -> Decimal | None:
+    """'₾2,199.00' -> 2199.00 (comma thousands, dot decimals); no digits -> None."""
+    digits = re.sub(r"[^\d.]", "", text or "")
+    if not re.search(r"\d", digits):
+        return None
+    return money(digits)
+
+
+def _pcshop_total(tree: LexborHTMLParser) -> int | None:
+    """N from WooCommerce's "Showing 1–20 of N results" line."""
+    node = tree.css_first(".woocommerce-result-count")
+    text = node.text(strip=True) if node else ""
+    if m := re.search(r"of (\d+) results|all (\d+) results", text):
+        return int(m.group(1) or m.group(2))
+    return 1 if "single result" in text else None
+
+
+def pcshop_listing(html: str) -> dict:
+    """Product cards on a pcshop.ge (WooCommerce) category page:
+    {products, next_url, total}.
+
+    Prices stay as the page's text (parse_pcshop converts them). The card's
+    classes carry WooCommerce's own flags: instock/outofstock/onbackorder,
+    purchasable (buy button) and sale. Raises if a card lacks its id, title or
+    link: the layout changed, and the category should fail rather than come
+    back thin.
+    """
+    tree = LexborHTMLParser(html)
+    products = []
+    for card in tree.css("li.product.type-product"):
+        classes = set((card.attributes.get("class") or "").split())
+        pid = next((c[5:] for c in classes if c.startswith("post-") and c[5:].isdigit()), None)
+        title = card.css_first(".woocommerce-loop-product__title")
+        link = card.css_first("a.woocommerce-LoopProduct-link")
+        if not (pid and title and link and link.attributes.get("href")):
+            raise ValueError("pcshop card without id/title/link; page layout changed?")
+        sale_now, crossed = card.css_first(".price ins .amount"), card.css_first(".price del .amount")
+        amounts = card.css(".price .amount")
+        if sale_now:
+            current = sale_now
+        elif len(amounts) == 1:
+            current = amounts[0]
+        else:
+            current = None  # no price, or a "from – to" range (variable product)
+        if "instock" in classes:
+            stock = True
+        elif classes & {"outofstock", "onbackorder"}:
+            stock = False
+        else:
+            stock = None
+        img = card.css_first("img")
+        src = (img.attributes.get("src") or "") if img else ""
+        if src.startswith("//"):
+            src = "https:" + src
+        products.append({
+            "id": pid,
+            "name": title.text(strip=True),
+            "url": link.attributes["href"],
+            "price": current.text(strip=True) if current else None,
+            "old": crossed.text(strip=True) if sale_now and crossed else None,
+            "in_stock": stock,
+            "purchasable": "purchasable" in classes,
+            "on_sale": "sale" in classes,
+            "image": src if src.startswith("https://") else None,
+        })
+    nxt = tree.css_first("a.next.page-numbers")
+    return {
+        "products": products,
+        "next_url": nxt.attributes.get("href") if nxt else None,
+        "total": _pcshop_total(tree),
+    }
+
+
+def parse_pcshop(store: str, category: str, products: list[dict]) -> list[Item]:
+    """pcshop.ge cards from pcshop_listing. buyable = the card is purchasable
+    and shows a price > 0; the raw WooCommerce "sale" flag goes to has_discount
+    (informational only, like the other stores' hasDiscount)."""
+    items = []
+    for p in products:
+        price = pcshop_money(p["price"])
+        items.append(
+            Item(
+                store=store,
+                store_product_id=str(p["id"]),
+                name=p["name"].strip(),
+                url=p["url"],
+                category=category,
+                price=price,
+                old_price=pcshop_money(p["old"]),
+                in_stock=p.get("in_stock"),
+                buyable=bool(p.get("purchasable") and price and price > 0),
+                has_discount=p.get("on_sale"),
+                discount_amount=None,
+                discount_percent=None,
+                image_url=p.get("image") or None,
+            )
+        )
+    return items
+
+
 def next_data(html: str) -> dict:
     node = LexborHTMLParser(html).css_first("script#__NEXT_DATA__")
     if node is None:

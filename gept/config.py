@@ -17,13 +17,13 @@ SLOTS = (8, 20)
 USER_AGENT = "ge-price-tracker/0.1 (price-history research)"
 
 # Seconds between requests to the same store. ee.ge's robots.txt asks for 5.
-DELAY = {"zoommer": 1.0, "ee": 5.0, "alta_gamige": 1.0, "kontakt": 1.0}
+DELAY = {"zoommer": 1.0, "ee": 5.0, "alta_gamige": 1.0, "kontakt": 1.0, "pcshop": 1.0}
 
 # Stores a plain `python -m gept.run` collects. alta.ge blocks automated access
 # behind Cloudflare, so its prices come second-hand from gamige.com's open
 # comparison API under the store id "alta_gamige" (never a direct observation).
 # See DISCOVERY.md.
-DEFAULT_STORES = ["zoommer", "ee", "alta_gamige", "kontakt"]
+DEFAULT_STORES = ["zoommer", "ee", "alta_gamige", "kontakt", "pcshop"]
 
 # Hard stop so a pagination bug can't hammer a store.
 MAX_PAGES = 100
@@ -32,6 +32,7 @@ MAX_PAGES = 100
 # ee: leaf category slug (only "-c{id}t" pages list products).
 # alta_gamige: gamige.com's own Georgian category name (its ?category= filter).
 # kontakt: category path on kontakt.ge (leaf categories only).
+# pcshop: path under pcshop.ge/product-category/ (a parent lists its children's products).
 # A product listed under several categories is kept once, under the first one.
 # Every entry must list at least one product, or the run fails.
 CATEGORIES: dict[str, dict[str, list]] = {
@@ -70,6 +71,13 @@ CATEGORIES: dict[str, dict[str, list]] = {
             "saqophatskhovrebo-teknika/chasashenebeli-teknika/chasashenebeli-ghumeli",
             "saqophatskhovrebo-teknika/chasashenebeli-teknika/gazquris-zedapiri",
         ],
+    },
+    "pcshop": {
+        "smartphones": ["smartphones-tablets/smartphones"],
+        "laptops": ["notebooks"],  # parent: covers all 7 notebook subcategories
+        "tvs": ["tv-accessories/tv"],
+        "headphones": ["accessories/headphones"],
+        # pcshop doesn't sell large appliances.
     },
     "ee": {
         "smartphones": ["mobiluri-telefoni-c377t"],
