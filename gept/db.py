@@ -15,8 +15,22 @@ class Saved(NamedTuple):
     price_issues: list[str]
 
 
+# A connection that dies silently (the laptop slept, the network changed) would
+# otherwise leave a save waiting forever: on 2026-12-08 one hung for 4 hours and
+# blocked the next scheduled run. Time out the connect, and let TCP keepalives
+# and tcp_user_timeout notice a dead peer within about a minute.
+CONNECT_OPTIONS = {
+    "connect_timeout": 20,
+    "keepalives": 1,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 3,
+    "tcp_user_timeout": 60_000,  # ms
+}
+
+
 def connect(url: str) -> psycopg.Connection:
-    return psycopg.connect(url)
+    return psycopg.connect(url, **CONNECT_OPTIONS)
 
 
 def ensure_schema(conn: psycopg.Connection) -> None:

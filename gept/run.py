@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 from datetime import datetime, timezone
@@ -21,6 +22,7 @@ from .parse import Item, parse_gamige, parse_kontakt, parse_products
 from .quality import count_issues
 
 log = logging.getLogger("gept")
+SAVE_RETRY_WAIT = 30  # seconds before the one retry of a failed save
 
 
 def collect(
@@ -152,14 +154,23 @@ def main(argv: list[str] | None = None) -> int:
         saved = None
         if url is not None:
             # Connect per save: a connection left idle through a 10+ minute
-            # crawl doesn't survive network blips or pooler idle timeouts.
-            try:
-                with db.connect(url) as conn:
-                    saved = db.save(conn, store, list(items.values()), observed_at)
-                log.info("%s: %d price_changes rows added", store, saved.added)
-            except Exception:
-                log.exception("%s: saving failed", store)
-                failures = failures + [f"{store}/save"]
+            # crawl doesn't survive network blips or pooler idle timeouts. A
+            # save is one transaction, so one retry on a fresh connection is
+            # safe; it covers a dropped connection or a one-off statement timeout.
+            for attempt in (1, 2):
+                try:
+                    with db.connect(url) as conn:
+                        saved = db.save(conn, store, list(items.values()), observed_at)
+                    log.info("%s: %d price_changes rows added", store, saved.added)
+                    break
+                except Exception:
+                    if attempt == 1:
+                        log.warning("%s: saving failed, retrying in %ds on a new connection",
+                                    store, SAVE_RETRY_WAIT, exc_info=True)
+                        time.sleep(SAVE_RETRY_WAIT)
+                        continue
+                    log.exception("%s: saving failed", store)
+                    failures = failures + [f"{store}/save"]
         return items, failures, store_counts, saved
 
     # Stores are separate sites, each with its own throttle, so crawl them at

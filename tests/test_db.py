@@ -274,3 +274,78 @@ def test_gamige_looks_up_link_and_photo_once():
     assert (items["1"].url, items["1"].image_url) == ("https://alta.ge/p1", "https://x/1.jpg")
     assert (items["2"].url, items["2"].image_url) == ("https://alta.ge/p2", "https://gamige.com/img/2.jpg")
     assert (items["3"].url, items["3"].image_url) == ("https://alta.ge/p3", "https://gamige.com/img/3.jpg")
+
+
+def _ee_listing(ids, count):
+    products = ",".join(f'{{"id": {i}, "name": "p{i}", "route": "x-p{i}", "price": 1, "storageQuantity": 1}}' for i in ids)
+    return ('<script id="__NEXT_DATA__">{"props": {"pageProps": {"initialListingData": '
+            f'{{"productsCount": {count}, "products": [{products}]}}}}}}}}</script>')
+
+
+def test_ee_page_that_vanished_mid_crawl_ends_the_listing(monkeypatch):
+    # Black Friday: the listing shrank while we paged, and page 3 answered 404.
+    import httpx
+
+    from gept import fetch
+
+    monkeypatch.setattr(fetch, "RETRY_WAITS", (0, 0))
+    calls = []
+
+    def handler(request):
+        page = int(request.url.params.get("page", "1"))
+        calls.append(page)
+        if page >= 3:
+            return httpx.Response(404)
+        return httpx.Response(200, text=_ee_listing(range(page * 16 - 15, page * 16 + 1), 60))
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    pages = list(fetch.ee(client, fetch.Throttle(0), "tv-c73t"))
+    assert [len(p["products"]) for p in pages] == [16, 16, 0]
+    assert calls == [1, 2, 3, 3]  # page 3 asked once more before giving up
+
+
+def test_ee_missing_first_page_still_fails(monkeypatch):
+    import httpx
+
+    from gept import fetch
+
+    monkeypatch.setattr(fetch, "RETRY_WAITS", (0, 0))
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(404)))
+    with pytest.raises(httpx.HTTPStatusError):
+        list(fetch.ee(client, fetch.Throttle(0), "gone-c1t"))
+
+
+def test_a_failed_save_is_retried_once_on_a_new_connection(monkeypatch):
+    from contextlib import nullcontext
+
+    from gept import db
+
+    monkeypatch.setattr(run, "SAVE_RETRY_WAIT", 0)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test")
+    monkeypatch.setattr(run, "LAST_SUCCESS_FILE", __import__("pathlib").Path("/dev/null"))
+    monkeypatch.setattr(run, "save_counts", lambda counts: None)
+    monkeypatch.setattr(run, "load_counts", lambda: {})
+    monkeypatch.setattr(run, "report", lambda issues, totals: None)
+    monkeypatch.setattr(run, "collect", lambda store, dump=None, counts=None, known=None: ({"1": item()}, []))
+    connects, saves = [], []
+    monkeypatch.setattr(db, "connect", lambda url: connects.append(url) or nullcontext(object()))
+    monkeypatch.setattr(db, "ensure_schema", lambda conn: None)
+
+    def flaky_save(conn, store, items, observed_at):
+        saves.append(store)
+        if len(saves) == 1:
+            raise OSError("server closed the connection unexpectedly")
+        return db.Saved(1, [])
+
+    monkeypatch.setattr(db, "save", flaky_save)
+    assert run.main(["--store", "ee"]) == 0
+    assert saves == ["ee", "ee"] and len(connects) == 3  # schema check + two save attempts
+
+
+def test_connections_time_out_instead_of_hanging(monkeypatch):
+    from gept import db
+
+    seen = {}
+    monkeypatch.setattr(db.psycopg, "connect", lambda url, **kw: seen.update(kw))
+    db.connect("postgresql://test")
+    assert seen["connect_timeout"] > 0 and seen["keepalives"] == 1 and seen["tcp_user_timeout"] > 0

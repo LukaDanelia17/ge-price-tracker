@@ -106,7 +106,24 @@ def ee(client: httpx.Client, throttle: Throttle, slug: str) -> Iterator[dict]:
     # The JSON API needs a session token; the server-rendered HTML carries the same data.
     def fetch_page(page: int) -> dict:
         throttle.wait()
-        r = get_with_retry(client, f"https://ee.ge/{slug}", params={"page": page})
+        try:
+            r = get_with_retry(client, f"https://ee.ge/{slug}", params={"page": page})
+        except httpx.HTTPStatusError as e:
+            # During Black Friday 2026 ee's listings shrank while we paged through
+            # them (5 s per page), and a page past the new end answers 404. One
+            # retry, then treat it as the end of the listing. Page 1 missing is
+            # still an error: the category itself is gone.
+            if e.response.status_code != 404 or page == 1:
+                raise
+            time.sleep(RETRY_WAITS[0])
+            throttle.wait()
+            try:
+                r = get_with_retry(client, f"https://ee.ge/{slug}", params={"page": page})
+            except httpx.HTTPStatusError as again:
+                if again.response.status_code != 404:
+                    raise
+                log.warning("ee: %s page %d is gone (404); the listing shrank mid-crawl, stopping there", slug, page)
+                return {"products": [], "productsCount": None}
         if r.history and r.url.params.get("page") != str(page):
             # ee renames slugs, and the redirect to the new one drops ?page=,
             # which would serve page 1 again. Request the new URL with the page.
