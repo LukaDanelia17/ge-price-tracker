@@ -14,7 +14,7 @@
   --bg: #f5f4ef; --surface: #ffffff; --surface-2: #f1f0ea; --line: #e5e3dc; --line-strong: #d3d1c8;
   --ink: #16181b; --ink-2: #474a4f; --muted: #75787d;
   --brand: #1c2733; --brand-ink: #ffffff;
-  --fake: #c4352b; --fake-bg: #fbe9e6; --exag: #a96300; --exag-bg: #fcefd9;
+  --fake: #c4352b; --fake-bg: #fbe9e6; --fake-2: #e06b5c; --fake-3: #f2a497; --exag: #a96300; --exag-bg: #fcefd9;
   --real: #1d7643; --real-bg: #e3f2e8; --perm: #5b4fc4; --perm-bg: #ecebfb;
   --photo-bg: #f7f6f2;
   --shadow: 0 1px 2px rgba(20, 22, 25, .04), 0 4px 16px rgba(20, 22, 25, .05);
@@ -24,7 +24,7 @@
     color-scheme: dark;
     --bg: #0f1113; --surface: #171a1d; --surface-2: #1f2327; --line: #2a2f34; --line-strong: #383e45;
     --ink: #eef0f2; --ink-2: #b8bdc3; --muted: #8b9198; --brand: #eef0f2; --brand-ink: #111315;
-    --fake: #ff7f72; --fake-bg: #3a1d1a; --exag: #f2b45a; --exag-bg: #382a12;
+    --fake: #ff7f72; --fake-bg: #3a1d1a; --fake-2: #c9574c; --fake-3: #8c3a33; --exag: #f2b45a; --exag-bg: #382a12;
     --real: #6fd395; --real-bg: #15301f; --perm: #a9a0ff; --perm-bg: #25223f;
     --photo-bg: #e7e6e1; --shadow: 0 1px 2px rgba(0, 0, 0, .3);
   }
@@ -33,7 +33,7 @@
   color-scheme: dark;
   --bg: #0f1113; --surface: #171a1d; --surface-2: #1f2327; --line: #2a2f34; --line-strong: #383e45;
   --ink: #eef0f2; --ink-2: #b8bdc3; --muted: #8b9198; --brand: #eef0f2; --brand-ink: #111315;
-  --fake: #ff7f72; --fake-bg: #3a1d1a; --exag: #f2b45a; --exag-bg: #382a12;
+  --fake: #ff7f72; --fake-bg: #3a1d1a; --fake-2: #c9574c; --fake-3: #8c3a33; --exag: #f2b45a; --exag-bg: #382a12;
   --real: #6fd395; --real-bg: #15301f; --perm: #a9a0ff; --perm-bg: #25223f;
   --photo-bg: #e7e6e1; --shadow: 0 1px 2px rgba(0, 0, 0, .3);
 }
@@ -48,6 +48,8 @@ a { color: inherit; }
 .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid #2a78d6; outline-offset: 2px; border-radius: 8px; }
 .v-fake { --v: var(--fake); --v-bg: var(--fake-bg); }
+.v-resumed { --v: var(--fake-2); --v-bg: var(--fake-bg); --v-text: var(--fake); }
+.v-raised { --v: var(--fake-3); --v-bg: var(--fake-bg); --v-text: var(--fake); }
 .v-exag { --v: var(--exag); --v-bg: var(--exag-bg); }
 .v-real { --v: var(--real); --v-bg: var(--real-bg); }
 .v-perm { --v: var(--perm); --v-bg: var(--perm-bg); }
@@ -91,6 +93,7 @@ section > .lede { color: var(--ink-2); margin: 10px 0 24px; max-width: 700px; }
 .sname b { display: block; font-size: 16px; }
 .sname small { color: var(--muted); font-size: 12.5px; }
 .stack { display: flex; gap: 2px; height: 26px; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+.stack i.v-raised { color: var(--ink); }
 .stack i { display: grid; place-items: center; background: var(--v); color: var(--surface); font-style: normal;
   font-size: 11.5px; font-weight: 800; min-width: 3px; }
 .sres { text-align: right; }
@@ -120,7 +123,7 @@ section > .lede { color: var(--ink-2); margin: 10px 0 24px; max-width: 700px; }
 .claim div.r { background: var(--v-bg); }
 .claim span { display: block; font-size: 12px; color: var(--ink-2); }
 .claim b { font-size: 20px; font-weight: 800; }
-.claim .r b { color: var(--v); }
+.claim .r b { color: var(--v-text, var(--v)); }
 .why { font-size: 13.5px; color: var(--ink-2); margin: 2px 0 0; line-height: 1.55; }
 .why b { color: var(--ink); }
 
@@ -182,7 +185,9 @@ footer p { margin: 0 0 8px; max-width: 820px; }
     <p class="lede">თითოეული მაღაზიის ფასდაკლებები, რომელთა შემოწმებაც შევძელით — ანუ ფასდაკლებამდელი ფასი გვინახავს.</p>
     <div class="panel">
       <div class="legend">
-        <span class="v-fake"><i></i>ყალბი</span>
+        <span class="v-fake"><i></i>ფასი არ დაწეულა</span>
+        <span class="v-resumed"><i></i>იგივე ფასდაკლება ხელახლა</span>
+        <span class="v-raised"><i></i>„ძველი ფასი“ გაზარდეს</span>
         <span class="v-exag"><i></i>გაზვიადებული</span>
         <span class="v-real"><i></i>ნამდვილი</span>
       </div>
@@ -191,10 +196,26 @@ footer p { margin: 0 0 8px; max-width: 820px; }
     </div>
   </section>
 
-  <section id="sec-fake" aria-labelledby="fake-h">
-    <h2 id="fake-h">ყველაზე თამამი „ფასდაკლებები“</h2>
-    <p class="lede">მაღაზია დიდ ფასდაკლებას წერს, მაგრამ ფასდაკლებამდე ბოლო 30 დღეში ნივთი იგივე ან უფრო დაბალ ფასად იყიდებოდა.</p>
-    <div class="grid" id="fake"></div>
+  <section id="sec-no_drop" aria-labelledby="no_drop-h">
+    <h2 id="no_drop-h">„ფასდაკლება“, რომელშიც ფასი არ დაწეულა</h2>
+    <p class="lede">მაღაზიამ „ძველი ფასი“ მიაწერა და ფასდაკლება დაწერა, მაგრამ ფასდაკლებამდე ბოლო 30 დღეში ნივთი
+      იმავე ან უფრო დაბალ ფასად იყიდებოდა — ფასი რეალურად არ შეცვლილა.</p>
+    <div class="grid" id="no_drop"></div>
+  </section>
+
+  <section id="sec-resumed" aria-labelledby="resumed-h">
+    <h2 id="resumed-h">იგივე ფასდაკლება — ხელახლა</h2>
+    <p class="lede">ნივთი უკვე იყო ფასდაკლებაზე. მაღაზიამ ფასდაკლება მოხსნა, ფასი ჩვეულებრივზე დააბრუნა და რამდენიმე დღეში
+      იგივე „ფასდაკლება“ ისევ დაადო, თითქოს ახალი იყოს. ევროკავშირის წესით ეს ახალი ფასდაკლება აღარ არის: ნივთი ბოლო 30 დღეში
+      უკვე იყიდებოდა ამ ფასად.</p>
+    <div class="grid" id="resumed"></div>
+  </section>
+
+  <section id="sec-old_raised" aria-labelledby="old_raised-h">
+    <h2 id="old_raised-h">„ძველი ფასი“ გაზარდეს</h2>
+    <p class="lede">ფასდაკლების დროს მაღაზიამ გადახაზული „ძველი ფასი“ გაზარდა, ფასი კი არ დაუწევია — ასე „ფასდაკლება“
+      უფრო დიდი ჩანს, ვიდრე არის.</p>
+    <div class="grid" id="old_raised"></div>
   </section>
 
   <section id="sec-exag" aria-labelledby="exag-h">
@@ -224,7 +245,10 @@ footer p { margin: 0 0 8px; max-width: 820px; }
         <p>ფასდაკლება ითვლება არა მაღაზიის მიწერილი „ძველი ფასიდან“, არამედ ყველაზე დაბალი ფასიდან, რომლითაც ნივთი
           ფასდაკლების დაწყებამდე ბოლო 30 დღეში იყიდებოდა.</p>
         <ul>
-          <li><b>ყალბი</b> — ფასი ამ მინიმუმზე დაბალი არ არის, ან ფასდაკლების დროს „ძველი ფასი“ გაზარდეს.</li>
+          <li><b>ყალბი</b> — ფასი ამ მინიმუმზე დაბალი არ არის. სამი სახის:
+            <i>ფასი არ დაწეულა</i> (ფასდაკლებამდეც ამ ფასად იყიდებოდა), <i>იგივე ფასდაკლება ხელახლა</i>
+            (ფასდაკლება მოხსნეს და იმავე ფასით ისევ დაადეს) და <i>„ძველი ფასი“ გაზარდეს</i>
+            (ფასდაკლების დროს გადახაზული ფასი გაზარდეს, ფასი კი არ დაწიეს).</li>
           <li><b>გაზვიადებული</b> — გაიაფდა, მაგრამ მაღაზიის ნათქვამზე 10+ პროცენტული პუნქტით ნაკლებით.</li>
           <li><b>ნამდვილი</b> — გაიაფდა დაახლოებით იმდენით, რამდენსაც მაღაზია წერს.</li>
           <li><b>„მუდმივი“</b> — <span class="perm-days"></span>+ დღეა იგივე ფასი და იგივე „ძველი ფასი“ აწერია.</li>
@@ -298,10 +322,14 @@ const checked = (T.fake || 0) + (T.exaggerated || 0) + (T.real || 0);
 const misleading = (T.fake || 0) + (T.exaggerated || 0);
 const share = checked ? Math.round(misleading / checked * 100) : 0;
 document.querySelectorAll(".perm-days").forEach(n => n.textContent = R.perm_days);
+const KINDS = [["fake_no_drop", "ფასი საერთოდ არ დაწეულა"], ["fake_resumed", "იგივე ფასდაკლება იყო, მოხსნილი და ხელახლა დადებული"],
+               ["fake_old_raised", "„ძველი ფასი“ გაზარდეს"]];
+const [topKind, topLabel] = KINDS.reduce((m, k) => (T[k[0]] || 0) > (T[m[0]] || 0) ? k : m);
 $("lede").replaceChildren(rich(
-  "ოთხ ქართულ მაღაზიაში ", int(T.products), " ნივთის ფასს ვადევნეთ თვალი. შემოწმებული ", int(checked),
+  `${R.stores.length} ქართულ მაღაზიაში `, int(T.products), " ნივთის ფასს ვადევნეთ თვალი. შემოწმებული ", int(checked),
   " ფასდაკლებიდან ", `${share}%`, " ყალბი ან გაზვიადებული აღმოჩნდა, ", int(T.perm),
-  ` ნივთზე კი ერთი და იგივე „ფასდაკლება“ ${R.perm_days}+ დღეა უცვლელად აწერია.`));
+  ` ნივთზე კი ერთი და იგივე „ფასდაკლება“ ${R.perm_days}+ დღეა უცვლელად აწერია.`),
+  T.fake ? rich(" ყალბებიდან ყველაზე ხშირი: ", topLabel, ` (${int(T[topKind])}).`) : "");
 $("period").textContent = `მონაცემები: ${day(R.since)} – ${dateTime(R.generated)} · zoommer.ge, ee.ge, kontakt.ge, pcshop.ge, alta.ge`;
 $("foot-gen").textContent = "განახლდა " + dateTime(R.generated) + ". რეპორტი ყოველი შემოწმების შემდეგ თავიდან იწყობა.";
 for (const [n, label, cls] of [
@@ -322,8 +350,10 @@ const rows = R.stores.map(s => ({...s, checked: (s.fake || 0) + (s.exaggerated |
   .sort((a, b) => ((b.fake || 0) + (b.exaggerated || 0)) / (b.checked || 1) - ((a.fake || 0) + (a.exaggerated || 0)) / (a.checked || 1));
 for (const s of rows) {
   const stack = el("div", {className: "stack", role: "img",
-    "aria-label": `${STORE[s.store]}: ყალბი ${s.fake || 0}, გაზვიადებული ${s.exaggerated || 0}, ნამდვილი ${s.real || 0}`});
-  for (const [k, cls] of [["fake", "v-fake"], ["exaggerated", "v-exag"], ["real", "v-real"]]) {
+    "aria-label": `${STORE[s.store]}: ფასი არ დაწეულა ${s.fake_no_drop || 0}, იგივე ფასდაკლება ხელახლა ${s.fake_resumed || 0}, ` +
+                  `„ძველი ფასი“ გაზარდეს ${s.fake_old_raised || 0}, გაზვიადებული ${s.exaggerated || 0}, ნამდვილი ${s.real || 0}`});
+  for (const [k, cls] of [["fake_no_drop", "v-fake"], ["fake_resumed", "v-resumed"], ["fake_old_raised", "v-raised"],
+                          ["exaggerated", "v-exag"], ["real", "v-real"]]) {
     const n = s[k] || 0;
     if (!n || !s.checked) continue;
     const w = n / s.checked * 100;
@@ -333,22 +363,24 @@ for (const s of rows) {
   $("stores").append(el("div", {className: "srow"},
     el("div", {className: "sname"}, el("b", {}, STORE[s.store] || s.store), el("small", {}, `${int(s.checked)} შემოწმებული`)),
     stack,
-    el("div", {className: "sres"}, el("b", {className: "num"}, `${bad}%`), el("small", {}, "საეჭვო")),
+    // A store with nothing verified yet (added recently) shows no share, not a misleading 0%.
+    s.checked ? el("div", {className: "sres"}, el("b", {className: "num"}, `${bad}%`), el("small", {}, "საეჭვო"))
+              : el("div", {className: "sres"}, el("b", {className: "num", style: "color: var(--muted)"}, "—"),
+                   el("small", {}, "ჯერ ადრეა")),
     el("div", {className: "sfoot"}, permNote(s), ` · ფასდაკლებით სულ ${int(s.on_sale)} ნივთი`)));
 }
 
 // ---- Example cards. Each links to the product's page on the dashboard.
 const WHY = {
-  fake: i => i.reason === "old_raised"
-    ? rich("ფასდაკლების დროს „ძველი ფასი“ ", gel(i.old_from), "-დან ", gel(i.old), "-მდე გაზარდეს, ფასი კი იგივე დარჩა.")
-    : i.reason === "resumed"
-    ? rich("ბოლო 30 დღეში უკვე იყიდებოდა ", gel(i.ref), "-ად. ფასდაკლება მოხსნეს და ისევ დააბრუნეს.")
-    : rich("ფასდაკლებამდე 30 დღეში იყიდებოდა ", gel(i.ref), "-ად — ახლაც ", gel(i.price), " ღირს."),
+  no_drop: i => rich("ფასდაკლებამდე 30 დღეში იყიდებოდა ", gel(i.ref), "-ად — ახლა ", gel(i.price), " ღირს."),
+  resumed: i => rich("ბოლო 30 დღეში უკვე იყიდებოდა ", gel(i.ref), "-ად, მაშინაც „ფასდაკლებით“. ფასდაკლება მოხსნეს და ისევ დაადეს — ახლა ",
+                     gel(i.price), i.price > i.ref ? ", ანუ მაშინდელზე ძვირიც." : ", ანუ იგივე ფასი."),
+  old_raised: i => rich("ფასდაკლების დროს „ძველი ფასი“ ", gel(i.old_from), "-დან ", gel(i.old), "-მდე გაზარდეს, ფასი კი არ დაუწევიათ."),
   exaggerated: i => rich("ფასდაკლებამდე ყველაზე იაფი ", gel(i.ref), " იყო, ახლა ", gel(i.price), " — და არა ", gel(i.old), "-დან."),
   perm: i => rich("მინიმუმ ", `${i.days} დღეა`, " ფასია ", gel(i.price), " და „ძველი ფასი“ ", gel(i.old), " — ერთხელაც არ შეცვლილა."),
   real: i => rich("ფასდაკლებამდე ", gel(i.ref), "-ად იყიდებოდა, ახლა ", gel(i.price), " ღირს."),
 };
-const CLS = {fake: "v-fake", exaggerated: "v-exag", perm: "v-perm", real: "v-real"};
+const CLS = {no_drop: "v-fake", resumed: "v-resumed", old_raised: "v-raised", exaggerated: "v-exag", perm: "v-perm", real: "v-real"};
 function realBox(kind, i) {
   if (kind === "perm") return ["„ძველი ფასით“ გაყიდული", "0-ჯერ"];
   const a = i.actual ?? 0;
@@ -372,7 +404,7 @@ function card(kind, i, n) {
         el("div", {className: "r"}, el("span", {}, rl), el("b", {className: "num"}, rv))),
       el("p", {className: "why"}, WHY[kind](i))));
 }
-for (const kind of ["fake", "exaggerated", "perm", "real"]) {
+for (const kind of ["no_drop", "resumed", "old_raised", "exaggerated", "perm", "real"]) {
   const list = R[kind] || [];
   const sec = $(kind === "exaggerated" ? "sec-exag" : "sec-" + kind);
   if (!list.length) { sec.hidden = true; continue; }
