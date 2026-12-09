@@ -155,6 +155,23 @@ def test_report_counts_stores_and_picks_the_clearest_examples():
     r = report_data(build(products, changes, NOW, images={3: "https://x/3.jpg"}))
     [ee] = r["stores"]
     assert (ee["products"], ee["on_sale"], ee["fake"], ee["real"], ee["perm"], ee["none"]) == (5, 4, 2, 1, 1, 1)
-    assert [i["id"] for i in r["fake"]] == [1, 2]
+    assert [i["id"] for i in r["no_drop"]] == [1, 2] and r["resumed"] == r["old_raised"] == []
+    assert ee["fake_no_drop"] == 2
     assert [i["id"] for i in r["real"]] == [3] and r["real"][0]["img"] == "https://x/3.jpg"
     assert [(i["id"], i["days"]) for i in r["perm"]] == [(4, 19)]  # 20 days ago to the run an hour ago
+
+
+def test_report_splits_fake_discounts_by_why():
+    from dashboard import report_data
+
+    products = [product(i) for i in (1, 2, 3)]
+    changes = [
+        (1, ago(10), D("500"), None), (1, ago(1), D("500"), D("700")),                               # no drop
+        (2, ago(12), D("69.99"), D("119.99")), (2, ago(6), D("119.99"), None),
+        (2, ago(1), D("69.99"), D("119.99")),                                                        # taken off, put back
+        (3, ago(20), D("100"), None), (3, ago(8), D("80"), D("100")), (3, ago(1), D("80"), D("150")),  # old price raised
+    ]
+    r = report_data(build(products, changes, NOW))
+    assert [[i["id"] for i in r[k]] for k in ("no_drop", "resumed", "old_raised")] == [[1], [2], [3]]
+    [ee] = r["stores"]
+    assert (ee["fake"], ee["fake_no_drop"], ee["fake_resumed"], ee["fake_old_raised"]) == (3, 1, 1, 1)

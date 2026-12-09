@@ -39,7 +39,8 @@ GAP = timedelta(hours=16)
 # flagged as "perpetual" (the page says "at least N days": we can't see earlier).
 PERM_DAYS = 14
 DAY_MS = 86_400_000
-REPORT_TOP = {"fake": 12, "exaggerated": 6, "perm": 6, "real": 6}
+# Examples per report section; "fake" is split by the reason (Assessment.reason).
+REPORT_TOP = {"no_drop": 6, "resumed": 6, "old_raised": 6, "exaggerated": 6, "perm": 6, "real": 6}
 
 
 def ms(ts: datetime) -> int:
@@ -235,6 +236,8 @@ def report_data(data: dict) -> dict:
         c[it["v"]] += 1
         c["on_sale"] += it["v"] != "none"
         c["perm"] += it["perm"]
+        if it["v"] == "fake":
+            c["fake_" + it["reason"]] += 1
 
     def top(kind, test, key):
         return sorted((i for i in items if test(i)), key=key)[:REPORT_TOP[kind]]
@@ -244,9 +247,14 @@ def report_data(data: dict) -> dict:
         "since": min((p[5] for p in data["products"]), default=data["generated"]),
         "perm_days": PERM_DAYS,
         "stores": [{"store": s, "since": watched_since[s], **c} for s, c in sorted(stores.items())],
-        # boldest claim with no real drop first; then the widest claim/reality gap; the longest
-        # unchanging "sales"; the deepest real drops
-        "fake": top("fake", lambda i: i["v"] == "fake", lambda i: (-(i["claimed"] or 0), i["price"] or 0)),
+        # The three kinds of fake, each boldest first: no drop at all; the same sale taken
+        # off and put back; the crossed-out price raised (by the most, relative). Then the
+        # widest claim/reality gap, the longest unchanging "sales", the deepest real drops.
+        **{reason: top(reason, lambda i, r=reason: i["v"] == "fake" and i["reason"] == r,
+                       lambda i: (-(i["claimed"] or 0), i["price"] or 0))
+           for reason in ("no_drop", "resumed")},
+        "old_raised": top("old_raised", lambda i: i["v"] == "fake" and i["reason"] == "old_raised",
+                          lambda i: -((i["old"] or 0) / (i["old_from"] or i["old"] or 1))),
         "exaggerated": top("exaggerated", lambda i: i["v"] == "exaggerated",
                            lambda i: -((i["claimed"] or 0) - (i["actual"] or 0))),
         "perm": top("perm", lambda i: i["perm"], lambda i: (-i["days"], -(i["claimed"] or 0))),
