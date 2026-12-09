@@ -23,9 +23,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
 
-import psycopg
-
 from export import read_env_file
+from gept import db
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "dashboard" / "index.html"
@@ -263,7 +262,7 @@ def main() -> None:
     url = os.environ.get("DATABASE_URL") or read_env_file(HERE / ".env").get("DATABASE_URL")
     if not url:
         raise SystemExit("DATABASE_URL is not set and not found in .env")
-    with psycopg.connect(url) as conn:
+    with db.connect(url) as conn:  # with timeouts, so a dead connection can't hang the build
         products = conn.execute(
             "select id, store, name, url, category, first_seen, last_seen from products order by id"
         ).fetchall()
