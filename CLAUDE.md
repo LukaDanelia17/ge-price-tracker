@@ -6,13 +6,16 @@ retailers. NOT building a product yet. Phase 1 = collect data before
 Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
 
 ## Scope (do not expand without asking)
-- Stores: zoommer.ge, ee.ge, kontakt.ge (added 2026-11-11) fetched directly.
+- Stores: zoommer.ge, ee.ge, kontakt.ge (added 2026-11-11), pcshop.ge (added
+  2026-12-08) fetched directly.
   alta.ge is NOT fetched directly:
   Cloudflare blocks automated access and we don't work around it. Its prices
   come second-hand from gamige.com's open comparison API (store id
   `alta_gamige`, 2026-11-09), never presented as a direct alta observation.
 - Categories: smartphones, laptops, TVs, headphones, large appliances
-  (large appliances = ee + alta_gamige + kontakt; Zoommer doesn't sell them)
+  (large appliances = ee + alta_gamige + kontakt; Zoommer and pcshop don't sell them)
+- ultra.ge (checked 2026-12-08): Cloudflare managed challenge (403) on every
+  request, robots.txt included, and gamige has no Ultra → not collected.
 - Out of scope: cross-store product matching, browser extension, user accounts, UI
 
 ## Data collection rules
@@ -28,6 +31,12 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
 - kontakt: server-rendered category HTML (its GraphQL API is Cloudflare-blocked
   for automation; don't use it). The listing is filtered to in-stock items, so
   in_stock = true while that filter tag shows (else NULL); buyable = price > 0.
+- pcshop: WooCommerce server-rendered category HTML. robots.txt has
+  `Disallow: /*?`, so never a URL with a query string: paginate via the path
+  `/product-category/{path}/page/N/` (no sort, no filters, no Store API).
+  Card classes: in_stock = `instock` → true, `outofstock`/`onbackorder` →
+  false; buyable = `purchasable` and price > 0; old_price = the `<del>` price
+  (only when an `<ins>` sale price shows); raw `sale` class → has_discount.
 - alta_gamige: read price + old_price per product from gamige's /api/search
   (store=Alta). The list has no stock or link, so in_stock stays NULL and
   buyable just mirrors price > 0. The real alta.ge link is resolved once per
@@ -35,7 +44,7 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   runs stay light). Attribute gamige as the source in any report.
 - buyable (all stores): `not disableBuyButton and not onSaleSoon and price > 0`.
 - Keep raw hasDiscount / discountAmount / discountPercent in price_changes.
-- products.image_url: the listing's photo (zoommer/ee `imageUrl`, kontakt card
+- products.image_url: the listing's photo (zoommer/ee `imageUrl`, kontakt/pcshop card
   `img`; alta_gamige: gamige's detail `image`, fetched with the alta link, once
   per product — hosted by gamige or another store). Dashboard only; never a
   reason for a price_changes row, and a missing photo never erases a stored one.

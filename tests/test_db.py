@@ -232,6 +232,52 @@ def test_kontakt_follows_next_until_the_last_page():
     assert [p["products"][0]["id"] for p in pages] == ["1", "2", "3"]
 
 
+def test_pcshop_pages_through_the_path_until_the_last_page():
+    import httpx
+
+    from gept.fetch import Throttle, pcshop
+
+    seen = []
+
+    def handler(request):
+        assert not request.url.query  # robots.txt: Disallow: /*?
+        seen.append(request.url.path)
+        page = 1 if request.url.path.endswith("/tv/") else int(request.url.path.rstrip("/").rsplit("/", 1)[1])
+        card = (f'<li class="product type-product post-{page} instock purchasable">'
+                f'<a href="https://pcshop.ge/shop/p{page}/" class="woocommerce-LoopProduct-link">'
+                f'<h2 class="woocommerce-loop-product__title">p{page}</h2></a>'
+                f'<span class="price"><span class="woocommerce-Price-amount amount">{page}.00</span></span></li>')
+        nxt = f'<a class="next page-numbers" href="https://pcshop.ge/x/page/{page + 1}/">→</a>' if page < 3 else ""
+        count = '<p class="woocommerce-result-count">Showing 1&ndash;1 of 3 results</p>'
+        return httpx.Response(200, text=count + card + nxt)
+
+    pages = list(pcshop(httpx.Client(transport=httpx.MockTransport(handler)), Throttle(0), "tv-accessories/tv"))
+    assert seen == ["/product-category/tv-accessories/tv/", "/product-category/tv-accessories/tv/page/2/",
+                    "/product-category/tv-accessories/tv/page/3/"]
+    assert [p["products"][0]["id"] for p in pages] == ["1", "2", "3"]
+    assert pages[0]["productsCount"] == 3
+
+
+def test_pcshop_404_past_page_one_ends_the_listing_but_page_one_fails():
+    import httpx
+
+    from gept.fetch import Throttle, pcshop
+
+    card = ('<li class="product type-product post-1 instock purchasable">'
+            '<a href="https://pcshop.ge/shop/p1/" class="woocommerce-LoopProduct-link">'
+            '<h2 class="woocommerce-loop-product__title">p1</h2></a></li>'
+            '<a class="next page-numbers" href="https://pcshop.ge/x/page/2/">→</a>')
+
+    def handler(request):
+        return httpx.Response(404 if "/page/" in request.url.path else 200, text=card)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert len(list(pcshop(client, Throttle(0), "tv"))) == 1
+    gone = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(404)))
+    with pytest.raises(httpx.HTTPStatusError):
+        list(pcshop(gone, Throttle(0), "tv"))
+
+
 def test_stores_are_crawled_at_the_same_time(monkeypatch):
     import threading
 
@@ -274,3 +320,78 @@ def test_gamige_looks_up_link_and_photo_once():
     assert (items["1"].url, items["1"].image_url) == ("https://alta.ge/p1", "https://x/1.jpg")
     assert (items["2"].url, items["2"].image_url) == ("https://alta.ge/p2", "https://gamige.com/img/2.jpg")
     assert (items["3"].url, items["3"].image_url) == ("https://alta.ge/p3", "https://gamige.com/img/3.jpg")
+
+
+def _ee_listing(ids, count):
+    products = ",".join(f'{{"id": {i}, "name": "p{i}", "route": "x-p{i}", "price": 1, "storageQuantity": 1}}' for i in ids)
+    return ('<script id="__NEXT_DATA__">{"props": {"pageProps": {"initialListingData": '
+            f'{{"productsCount": {count}, "products": [{products}]}}}}}}}}</script>')
+
+
+def test_ee_page_that_vanished_mid_crawl_ends_the_listing(monkeypatch):
+    # Black Friday: the listing shrank while we paged, and page 3 answered 404.
+    import httpx
+
+    from gept import fetch
+
+    monkeypatch.setattr(fetch, "RETRY_WAITS", (0, 0))
+    calls = []
+
+    def handler(request):
+        page = int(request.url.params.get("page", "1"))
+        calls.append(page)
+        if page >= 3:
+            return httpx.Response(404)
+        return httpx.Response(200, text=_ee_listing(range(page * 16 - 15, page * 16 + 1), 60))
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
+    pages = list(fetch.ee(client, fetch.Throttle(0), "tv-c73t"))
+    assert [len(p["products"]) for p in pages] == [16, 16, 0]
+    assert calls == [1, 2, 3, 3]  # page 3 asked once more before giving up
+
+
+def test_ee_missing_first_page_still_fails(monkeypatch):
+    import httpx
+
+    from gept import fetch
+
+    monkeypatch.setattr(fetch, "RETRY_WAITS", (0, 0))
+    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(404)))
+    with pytest.raises(httpx.HTTPStatusError):
+        list(fetch.ee(client, fetch.Throttle(0), "gone-c1t"))
+
+
+def test_a_failed_save_is_retried_once_on_a_new_connection(monkeypatch):
+    from contextlib import nullcontext
+
+    from gept import db
+
+    monkeypatch.setattr(run, "SAVE_RETRY_WAIT", 0)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test")
+    monkeypatch.setattr(run, "LAST_SUCCESS_FILE", __import__("pathlib").Path("/dev/null"))
+    monkeypatch.setattr(run, "save_counts", lambda counts: None)
+    monkeypatch.setattr(run, "load_counts", lambda: {})
+    monkeypatch.setattr(run, "report", lambda issues, totals: None)
+    monkeypatch.setattr(run, "collect", lambda store, dump=None, counts=None, known=None: ({"1": item()}, []))
+    connects, saves = [], []
+    monkeypatch.setattr(db, "connect", lambda url: connects.append(url) or nullcontext(object()))
+    monkeypatch.setattr(db, "ensure_schema", lambda conn: None)
+
+    def flaky_save(conn, store, items, observed_at):
+        saves.append(store)
+        if len(saves) == 1:
+            raise OSError("server closed the connection unexpectedly")
+        return db.Saved(1, [])
+
+    monkeypatch.setattr(db, "save", flaky_save)
+    assert run.main(["--store", "ee"]) == 0
+    assert saves == ["ee", "ee"] and len(connects) == 3  # schema check + two save attempts
+
+
+def test_connections_time_out_instead_of_hanging(monkeypatch):
+    from gept import db
+
+    seen = {}
+    monkeypatch.setattr(db.psycopg, "connect", lambda url, **kw: seen.update(kw))
+    db.connect("postgresql://test")
+    assert seen["connect_timeout"] > 0 and seen["keepalives"] == 1 and seen["tcp_user_timeout"] > 0
