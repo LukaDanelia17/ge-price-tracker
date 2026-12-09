@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator
 import httpx
 
 from .config import DELAY, MAX_PAGES, USER_AGENT
-from .parse import kontakt_listing, listing_from_html
+from .parse import kontakt_listing, listing_from_html, pcshop_listing
 
 log = logging.getLogger(__name__)
 
@@ -209,6 +209,33 @@ def kontakt(client: httpx.Client, throttle: Throttle, path: str) -> Iterator[dic
         r = get_with_retry(client, url, params={"p": page} if page > 1 else None)
         listing = kontakt_listing(r.text)
         yield {"products": listing["products"], "productsCount": None}
+        if not listing["next_url"] or not listing["products"]:
+            return
+    log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
+
+
+def pcshop(client: httpx.Client, throttle: Throttle, path: str) -> Iterator[dict]:
+    """pcshop.ge (WooCommerce) category pages, page by page via the path
+    /page/N/ until there's no "next".
+
+    robots.txt disallows every URL with a query string (`Disallow: /*?`), so
+    pages go through the path, never ?paged=, and the default sort is kept.
+    """
+    base = f"https://pcshop.ge/product-category/{path.strip('/')}/"
+    for page in range(1, MAX_PAGES + 1):
+        throttle.wait()
+        try:
+            r = get_with_retry(client, base if page == 1 else f"{base}page/{page}/")
+        except httpx.HTTPStatusError as e:
+            # WooCommerce answers 404 past the last page; if the listing shrank
+            # while we paged through it, treat that as its end (page 1 missing
+            # still fails: the category itself is gone).
+            if e.response.status_code != 404 or page == 1:
+                raise
+            log.warning("pcshop: %s page %d is gone (404); the listing shrank mid-crawl, stopping there", path, page)
+            return
+        listing = pcshop_listing(r.text)
+        yield {"products": listing["products"], "productsCount": listing["total"]}
         if not listing["next_url"] or not listing["products"]:
             return
     log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)

@@ -445,7 +445,7 @@ dialog[open] { animation: pop .22s ease; }
   </section>
 
   <footer>
-    <p>zoommer.ge-ს, ee.ge-სა და kontakt.ge-ს ფასებს პირდაპირ მაღაზიების საიტებიდან ვიღებთ (kontakt.ge-ზე მხოლოდ მარაგში
+    <p>zoommer.ge-ს, ee.ge-ს, kontakt.ge-სა და pcshop.ge-ს ფასებს პირდაპირ მაღაზიების საიტებიდან ვიღებთ (kontakt.ge-ზე მხოლოდ მარაგში
       არსებული ნივთები ჩანს). alta.ge-ს ფასები მოდის <a href="https://gamige.com" target="_blank" rel="noopener">gamige.com</a>-იდან,
       რადგან alta.ge ავტომატურ წვდომას ზღუდავს.</p>
     <p>ინფორმაცია საორიენტაციოა: ფასს ვამოწმებთ დღეში ორჯერ, ამიტომ მოკლე დროით შეცვლილი ფასი შეიძლება გამოგვრჩეს.
@@ -501,7 +501,7 @@ dialog[open] { animation: pop .22s ease; }
 const $ = id => document.getElementById(id);
 const D = JSON.parse($("data").textContent);
 const products = new Map(D.products.map(p => [String(p[0]), p]));
-const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge"};
+const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge", pcshop: "pcshop.ge"};
 const STORE_SRC = {alta_gamige: "ფასები gamige.com-იდან"};
 const CAT = {smartphones: "ტელეფონები", laptops: "ლეპტოპები", tvs: "ტელევიზორები",
              headphones: "ყურსასმენები", large_appliances: "მსხვილი ტექნიკა"};

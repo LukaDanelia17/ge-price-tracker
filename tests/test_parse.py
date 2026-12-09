@@ -13,7 +13,10 @@ from gept.parse import (
     listing_from_html,
     parse_gamige,
     parse_kontakt,
+    parse_pcshop,
     parse_products,
+    pcshop_listing,
+    pcshop_money,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -208,3 +211,83 @@ def test_a_photo_alone_is_not_a_price_change():
 
     [item] = parse_products("ee", "tvs", [{"id": 1, "name": "x", "route": "x", "price": 1, "imageUrl": "https://a/b.jpg"}])
     assert changed_items({"1": item.state()}, [item]) == []
+
+
+@pytest.fixture(scope="module")
+def pcshop_tvs():
+    return pcshop_listing((FIXTURES / "pcshop/tv_page1.html").read_text())
+
+
+def test_pcshop_page_lists_cards_total_and_next(pcshop_tvs):
+    assert len(pcshop_tvs["products"]) == 20 and pcshop_tvs["total"] == 50
+    # Path pagination: robots.txt forbids any "?" URL on pcshop.ge.
+    assert pcshop_tvs["next_url"] == "https://pcshop.ge/product-category/tv-accessories/tv/page/2/"
+
+
+def test_pcshop_last_page_has_no_next():
+    listing = pcshop_listing((FIXTURES / "pcshop/smartphones_page6.html").read_text())
+    assert len(listing["products"]) == 8 and listing["total"] == 108 and listing["next_url"] is None
+
+
+def test_pcshop_sale_card_prices_stock_and_photo(pcshop_tvs):
+    items = by_id(parse_pcshop("pcshop", "tvs", pcshop_tvs["products"]))
+    tv = items["335140"]
+    assert (tv.price, tv.old_price) == (Decimal("349.00"), Decimal("389.00"))
+    assert tv.in_stock is True and tv.buyable and tv.has_discount is True
+    assert tv.url == "https://pcshop.ge/shop/hisense-32-32a4q-smart-hd-outlet/"
+    assert tv.image_url == "https://pcshop.ge/wp-content/uploads/2026/12/I39452-300x300.jpg"
+
+
+def test_pcshop_mixes_sale_and_regular_cards():
+    listing = pcshop_listing((FIXTURES / "pcshop/notebooks_page1.html").read_text())
+    items = by_id(parse_pcshop("pcshop", "laptops", listing["products"]))
+    on_sale, regular = items["330029"], items["334721"]
+    assert (on_sale.price, on_sale.old_price, on_sale.has_discount) == (Decimal("1599.00"), Decimal("1699.00"), True)
+    assert (regular.price, regular.old_price, regular.has_discount) == (Decimal("3599.00"), None, False)
+    assert sum(i.old_price is not None for i in items.values()) == 9
+
+
+def _pcshop_card(classes, price_html, img='<img src="//pcshop.ge/a-300x300.jpg">'):
+    return (f'<li class="product type-product post-7 {classes}">'
+            f'<a href="https://pcshop.ge/shop/x/" class="woocommerce-LoopProduct-link">'
+            f'<h2 class="woocommerce-loop-product__title">X</h2>{img}</a>'
+            f'<span class="price">{price_html}</span></li>')
+
+
+def _amount(value):
+    return f'<span class="woocommerce-Price-amount amount"><bdi><span>₾</span>{value}</bdi></span>'
+
+
+def test_pcshop_stock_and_buy_button_come_from_card_classes():
+    def one(classes, price_html=_amount("10.00")):
+        [item] = parse_pcshop("pcshop", "tvs", pcshop_listing(_pcshop_card(classes, price_html))["products"])
+        return item
+
+    out = one("outofstock purchasable")
+    assert (out.in_stock, out.buyable) == (False, True)
+    assert one("onbackorder purchasable").in_stock is False
+    assert one("purchasable").in_stock is None  # no stock class at all: unknown
+    assert one("instock").buyable is False  # not purchasable: no buy button
+    # A "from – to" range (variable product) has no single price.
+    ranged = one("instock purchasable", _amount("10.00") + " – " + _amount("20.00"))
+    assert (ranged.price, ranged.buyable) == (None, False)
+
+
+def test_pcshop_photo_is_absolute_or_missing():
+    def photo(img):
+        return pcshop_listing(_pcshop_card("instock", _amount("1.00"), img))["products"][0]["image"]
+
+    assert photo('<img src="//pcshop.ge/a-300x300.jpg">') == "https://pcshop.ge/a-300x300.jpg"
+    assert photo("") is None
+    assert photo('<img src="data:image/gif;base64,R0lG">') is None
+
+
+def test_pcshop_card_without_id_fails_loudly():
+    with pytest.raises(ValueError):
+        pcshop_listing('<li class="product type-product"><h2 class="woocommerce-loop-product__title">X</h2></li>')
+
+
+def test_pcshop_money():
+    assert pcshop_money("₾2,199.00") == Decimal("2199.00")
+    assert pcshop_money("\u20be349.00") == Decimal("349.00")
+    assert pcshop_money("") is None and pcshop_money(None) is None

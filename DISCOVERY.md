@@ -12,6 +12,8 @@ transport differs.
 | zoommer.ge | JSON API `GET /api/proxy/v1/Products/v3?CategoryId={id}&Page={n}&Limit=28` | **httpx**, no cookies/auth | 28 | `previousPrice` | ⚠ no reliable field (see below) |
 | alta.ge (via gamige.com) | `GET https://gamige.com/api/search?storeType=electronics&store=Alta&category={ka}&page={n}` — alta direct is Cloudflare-blocked, don't work around it | **httpx**, no cookies/auth | 20 | `oldPrices.Alta` | ⚠ not in list endpoint → NULL |
 | ee.ge | Embedded JSON: `__NEXT_DATA__.props.pageProps.initialListingData` on `/{slug}-c{id}t?page={n}` | **httpx**, plain HTML | 16 | `previousPrice` | `storageQuantity` |
+| pcshop.ge | Server HTML (WooCommerce) `/product-category/{path}/page/{n}/` — robots.txt forbids any `?` URL | **httpx**, plain HTML | 20 | `<del>` price | `instock`/`outofstock` class |
+| ultra.ge | — Cloudflare managed challenge on every request; not built | — | — | — | — |
 
 ## Shared product schema (fields we need)
 
@@ -135,6 +137,52 @@ JSON API. We read alta.ge's prices from here instead of hitting alta directly.
     {matsivrebi, saretskhi-mankanebi, sashrobi-mankanebi,
     churchlis-sareckhi-manqana, gazqura}` + `saqophatskhovrebo-teknika/
     chasashenebeli-teknika/{chasashenebeli-ghumeli, gazquris-zedapiri}`
+## pcshop.ge (discovered 2026-12-08)
+
+- WordPress + WooCommerce (Electro theme) behind Cloudflare. Category HTML
+  returns 200 to our honest UA with no challenge (Tbilisi edge).
+- robots.txt: `User-agent: *` / `Disallow: /*?` → **no URL with a query
+  string**. Category pages and path pagination (`/page/N/`) are allowed;
+  sorting, filters, `?add-to-cart=` and the WooCommerce Store API
+  (`/wp-json/wc/store/...`, which pages and filters through query params)
+  are not. No Crawl-delay → 1 req/s.
+- No JSON API we may use and no JSON-LD on listings. Each card carries a
+  `pmwDataLayer.products[id]` snippet, but it has the current price only (no
+  crossed-out price) → **source = server-rendered cards**.
+- Listing `/product-category/{path}/` and `/product-category/{path}/page/{n}/`,
+  20 per page, "Showing 1–20 of N results"; next page via `a.next.page-numbers`
+  (page links show a window, so follow "next" until it's gone).
+- Per card `li.product.type-product`:
+  - id: `post-{id}` class (= `data-product_id` on the cart button)
+  - name `h2.woocommerce-loop-product__title`, link `a.woocommerce-LoopProduct-link`
+  - price: `.price ins .amount` when on sale (crossed-out `.price del .amount`),
+    else the single `.price .amount`. Format `₾2,199.00` (comma thousands, dot decimals).
+  - stock: class `instock` / `outofstock` (WooCommerce's own stock status).
+  - buy button: class `purchasable`; raw "on sale" flag: class `sale`.
+  - photo: `img` src, protocol-relative 300×300 thumbnail
+    (`//pcshop.ge/wp-content/uploads/...-300x300.jpg`).
+- Mostly in-stock listings: all 122 cards sampled were `instock` + `purchasable`;
+  the first full dry run found 458 `instock` and 2 out of stock of 460, so the
+  class is read per card (in_stock true/false, NULL when neither class shows).
+- First dry run (2026-12-08): 460 unique items, all buyable, 187 with old_price;
+  every category matched its "of N results" count.
+- Categories (counts 2026-12-08):
+  - smartphones `smartphones-tablets/smartphones` (108, 6 pages)
+  - laptops `notebooks` (106; parent, includes its 7 children)
+  - TVs `tv-accessories/tv` (50)
+  - headphones `accessories/headphones` (196); `bluetooth-mono-headsets` is empty
+  - large appliances — **pcshop doesn't sell them** (PC/electronics store)
+  - ≈ 25 requests per run.
+
+## ultra.ge (checked 2026-12-08) — blocked, not built
+
+- **Every** request from our honest UA, `robots.txt` included, gets Cloudflare's
+  "Just a moment..." managed challenge (403, `cType: 'managed'`), same as alta.ge.
+  Getting past it means hiding automation → not doing that.
+- No second-hand source either: gamige.com's search has no Ultra store
+  (`store=Ultra` → 0 results; its phone listing shows Zoomer, Alta,
+  Megatechnica, MetroMart, EE, Kontakt).
+
 - Other candidates seen in gamige's data, reachable with our UA, not inspected:
   megatechnica.ge (Laravel, Cloudflare, appliances chain), alneo.ge
   (WordPress/WooCommerce — check its Store API first).
