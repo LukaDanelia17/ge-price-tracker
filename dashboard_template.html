@@ -56,6 +56,7 @@
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }  /* .btn etc. set display, which would otherwise beat the attribute */
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink);
   font: 15px/1.55 "Noto Sans Georgian", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -582,6 +583,21 @@ const catalog = D.catalog.map(([id, v, price, old, claimed, actual, ref, since, 
           store: p[1], name: p[2], url: p[3], cat: p[4], first: p[5], last: p[6]};
 });
 const byId = new Map(catalog.map(c => [c.id, c]));
+
+// ---- Search: by words, in any order, ignoring quotes, inch marks and dashes,
+// so "xiaomi a pro 65" finds both "Xiaomi TV A Pro 65 2026" and "XIAOMI L65MB-APME A PRO 65″".
+// The store name is searchable too ("zoommer xiaomi").
+const norm = s => s.toLowerCase().replace(/[″′"'“”„«»,.()\/\\|+–—_-]/g, " ").replace(/\s+/g, " ").trim();
+for (const c of catalog) {
+  c.key = " " + norm(c.name);  // leading space marks word starts
+  c.storeKey = " " + norm(storeName(c.store));
+}
+// A query word matches the name (short letter-only words must start a word: "a" shouldn't
+// match "black"; numbers and longer words can sit anywhere, so "55" finds "QE55QN85"), or,
+// if it's 3+ letters, the start of the store's name ("zoommer", "alta").
+const wordOk = (c, w) => c.key.includes(w.length <= 2 && !/\d/.test(w) ? " " + w : w) ||
+  (w.length >= 3 && c.storeKey.includes(" " + w));
+let QT = [], QP = "";  // query words and the whole query, set in render()
 $("generated").textContent = dateTime(D.generated);
 
 // ---- State, kept in the URL hash so a view can be shared.
@@ -676,7 +692,17 @@ function syncControls() {
 }
 for (const [k, input] of Object.entries(CONTROLS))
   input.addEventListener("input", () => { state[k] = input.value; render(true); });
-$("q").addEventListener("input", e => { state.q = e.target.value; render(true); });
+$("q").addEventListener("input", e => {
+  const started = !state.q.trim() && e.target.value.trim();
+  state.q = e.target.value;
+  // Someone looking for a product wants it whatever its verdict: the page opens on
+  // the "fake" tab, so starting a search switches to everything (tabs narrow it again).
+  if (started && !tabOn(ALL)) {
+    Object.assign(state, ALL.set, {sort: "rank", dir: 1});
+    $("f-sort").value = "rank:1";
+  }
+  render(true);
+});
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") scrollToResults(); });
 $("f-sort").addEventListener("input", e => {
   const [k, d] = e.target.value.split(":");
@@ -699,11 +725,18 @@ function scrollToResults() { $("results").scrollIntoView({behavior: "smooth", bl
 const base = c => (!state.s || c.store === state.s) && (!state.c || c.cat === state.c) &&
   (state.min === "" || (c.price ?? -1) >= Number(state.min)) &&
   (state.max === "" || (c.price ?? Infinity) <= Number(state.max)) &&
-  (!state.q || c.name.toLowerCase().includes(state.q.trim().toLowerCase()));
+  QT.every(w => wordOk(c, w));
 const vOk = c => !state.v || c.v === state.v;
 const chOk = c => !state.ch || (state.ch === "down" ? c.chg7 < 0 : state.ch === "up" ? c.chg7 > 0 : !c.chg7);
 
 function cmp(a, b) {
+  // While searching with the default order, the closest names come first: the
+  // whole query as typed, then the query at the start of the name.
+  if (QT.length && state.sort === "rank") {
+    const score = c => (c.key.includes(" " + QP) ? 0 : 2) + (c.key.startsWith(" " + QT[0]) ? 0 : 1);
+    const s = score(a) - score(b);
+    if (s) return s;
+  }
   const k = state.sort, x = a[k], y = b[k];
   let d = 0;
   if (x == null || y == null) d = x == null && y == null ? 0 : x == null ? 1 : -1;  // empty values last
@@ -766,6 +799,8 @@ const PAGE = 24;
 let shown = PAGE;
 function render(resetPage) {
   if (resetPage) shown = PAGE;
+  QP = norm(state.q || "");
+  QT = QP ? QP.split(" ") : [];
   const pool = catalog.filter(base);
   // Tabs, with counts that follow the store/category/price/search filters.
   $("tabs").replaceChildren(...TABS.map(t => {
