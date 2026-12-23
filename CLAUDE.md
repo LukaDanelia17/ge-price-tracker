@@ -12,8 +12,12 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   Cloudflare blocks automated access and we don't work around it. Its prices
   come second-hand from gamige.com's open comparison API (store id
   `alta_gamige`, 2026-11-09), never presented as a direct alta observation.
-- Categories: smartphones, laptops, TVs, headphones, large appliances
-  (large appliances = ee + alta_gamige + kontakt; Zoommer and pcshop don't sell them)
+- Categories: each store's whole catalog (since 2026-12-21, user's call).
+  The Phase 1 five (smartphones, laptops, TVs, headphones, large appliances)
+  stay configured in config.CATEGORIES and are crawled first, so their products
+  keep those categories; everything else is found at run time (gept/catalog.py:
+  sitemaps for ee/kontakt/pcshop, the unfiltered listing for Zoommer and
+  gamige) and sorted into ~20 shared groups by keyword rules (catalog.GROUPS).
 - ultra.ge (checked 2026-12-08): Cloudflare managed challenge (403) on every
   request, robots.txt included, and gamige has no Ultra → not collected.
 - Out of scope: cross-store product matching, browser extension, user accounts, UI
@@ -49,7 +53,10 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   per product — hosted by gamige or another store). Dashboard only; never a
   reason for a price_changes row, and a missing photo never erases a stored one.
 - A configured category that returns 0 items fails the run; fix the config,
-  don't delete the entry.
+  don't delete the entry. Categories found at run time may be empty (0 is
+  fine, a sitemap category answering 404 is skipped), but one that errors, or
+  failing to read the sitemaps at all, still fails the run. Drop alerts for
+  the whole catalog are per store and group (`store/group/<group>`).
 - ee.ge robots.txt sets Crawl-delay 5 → 5 s between ee requests.
 - See DISCOVERY.md for per-store endpoints and category IDs.
 

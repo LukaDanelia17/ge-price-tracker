@@ -87,16 +87,16 @@ def http_client() -> httpx.Client:
     )
 
 
-def zoommer(client: httpx.Client, throttle: Throttle, category_id: int) -> Iterator[dict]:
+def zoommer(client: httpx.Client, throttle: Throttle, category_id: int | None) -> Iterator[dict]:
+    """One Zoommer category, or with category_id=None the whole catalog."""
     def fetch_page(page: int) -> dict:
         throttle.wait()
         # The API has no sort by id; NameAsc (the site's own "by name" sort) is
         # steadier across a run than the default merchandising order.
-        r = get_with_retry(
-            client,
-            "https://zoommer.ge/api/proxy/v1/Products/v3",
-            params={"CategoryId": category_id, "Page": page, "Limit": 28, "NameAsc": "true"},
-        )
+        params = {"Page": page, "Limit": 28, "NameAsc": "true"}
+        if category_id is not None:
+            params["CategoryId"] = category_id
+        r = get_with_retry(client, "https://zoommer.ge/api/proxy/v1/Products/v3", params=params)
         return r.json()
 
     return paginate(fetch_page, 28)
@@ -160,14 +160,15 @@ def _alta_detail(client: httpx.Client, throttle: Throttle, product_id: str) -> t
 
 
 def gamige_alta(
-    client: httpx.Client, throttle: Throttle, category: str,
+    client: httpx.Client, throttle: Throttle, category: str | None,
     known: dict[str, tuple[str | None, str | None]] | None = None,
 ) -> Iterator[dict]:
     """alta.ge prices via gamige.com's open comparison API (no auth, no challenge).
 
     alta.ge blocks automated access behind Cloudflare, so we don't fetch it
     directly; gamige is an open third-party aggregator that publishes alta's
-    prices. `category` is gamige's own Georgian category name. Each result is
+    prices. `category` is gamige's own Georgian category name (None: all of
+    alta's products, each with its own "category"). Each result is
     enriched with "altaUrl" (alta's own link) and "image": reused from `known`
     ({id: (link, photo)} from the DB) when we have both, otherwise fetched once
     from the detail endpoint. Yields the same {products, productsCount}
@@ -177,11 +178,10 @@ def gamige_alta(
 
     def fetch_page(page: int) -> dict:
         throttle.wait()
-        r = get_with_retry(
-            client,
-            "https://gamige.com/api/search",
-            params={"storeType": "electronics", "store": "Alta", "category": category, "page": page},
-        )
+        params = {"storeType": "electronics", "store": "Alta", "page": page}
+        if category is not None:
+            params["category"] = category
+        r = get_with_retry(client, "https://gamige.com/api/search", params=params)
         data = r.json()
         results = data.get("results") or []
         for item in results:

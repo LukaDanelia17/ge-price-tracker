@@ -504,8 +504,8 @@ const D = JSON.parse($("data").textContent);
 const products = new Map(D.products.map(p => [String(p[0]), p]));
 const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge", pcshop: "pcshop.ge"};
 const STORE_SRC = {alta_gamige: "ფასები gamige.com-იდან"};
-const CAT = {smartphones: "ტელეფონები", laptops: "ლეპტოპები", tvs: "ტელევიზორები",
-             headphones: "ყურსასმენები", large_appliances: "მსხვილი ტექნიკა"};
+const CAT = D.cats || {smartphones: "ტელეფონები", laptops: "ლეპტოპები", tvs: "ტელევიზორები",
+                       headphones: "ყურსასმენები", large_appliances: "მსხვილი ტექნიკა"};
 const V = {
   fake: {rank: 0, icon: "!", label: "ყალბი ფასდაკლება", short: "ყალბი", cls: "v-fake", color: "--fake",
          help: "„ფასდაკლება“ აწერია, მაგრამ ფასი ფასდაკლებამდელზე დაბალი არ არის — ან „ძველი ფასი“ ხელოვნურად გაზარდეს"},
@@ -683,7 +683,10 @@ const inTab = (t, c) => t.v ? c.v === t.v : t.test(c);
 const CONTROLS = {s: $("f-s"), c: $("f-c"), min: $("f-min"), max: $("f-max")};
 for (const s of [...new Set(catalog.map(c => c.store))].sort())
   CONTROLS.s.append(el("option", {value: s, textContent: storeName(s)}));
-for (const c of [...new Set(catalog.map(c => c.cat))].sort())
+// Categories in the order the shared groups are listed ("other" last), unknown ones after.
+const catOrder = Object.keys(CAT);
+const catRank = c => catOrder.includes(c) ? catOrder.indexOf(c) : catOrder.length;
+for (const c of [...new Set(catalog.map(c => c.cat))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b)))
   CONTROLS.c.append(el("option", {value: c, textContent: CAT[c] || c}));
 function syncControls() {
   for (const [k, input] of Object.entries(CONTROLS)) input.value = state[k];

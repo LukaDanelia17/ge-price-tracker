@@ -25,8 +25,13 @@ DELAY = {"zoommer": 1.0, "ee": 5.0, "alta_gamige": 1.0, "kontakt": 1.0, "pcshop"
 # See DISCOVERY.md.
 DEFAULT_STORES = ["zoommer", "ee", "alta_gamige", "kontakt", "pcshop"]
 
-# Hard stop so a pagination bug can't hammer a store.
-MAX_PAGES = 100
+# Hard stop so a pagination bug can't hammer a store. Whole-catalog listings
+# are long (Zoommer ~222 pages of 28, gamige's alta ~197 of 20 in Dec 2026).
+MAX_PAGES = 400
+
+# Stores whose whole catalog is collected: after the CATEGORIES below, every
+# other product the store lists, sorted into a shared group by gept.catalog.
+WHOLE_CATALOG = {"zoommer", "ee", "alta_gamige", "kontakt", "pcshop"}
 
 # zoommer: numeric CategoryId for the Products API.
 # ee: leaf category slug (only "-c{id}t" pages list products).

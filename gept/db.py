@@ -57,6 +57,7 @@ def save(conn: psycopg.Connection, store: str, items: list[Item], observed_at: d
                  as t(pid, name, url, category, image_url)
             on conflict (store, store_product_id) do update
                 set name = excluded.name, url = excluded.url, last_seen = excluded.last_seen,
+                    category = excluded.category,  -- group rules (gept/catalog.py) can improve
                     image_url = coalesce(excluded.image_url, products.image_url)
             returning store_product_id, id
             """,

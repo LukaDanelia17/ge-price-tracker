@@ -210,6 +210,38 @@ JSON API. We read alta.ge's prices from here instead of hitting alta directly.
   - headphones `headphones-c134t`, `buds-c127t`, `earphones-c131t`, `yursasmenebi-c15t`
   - large appliances `macivari-c300t`, `sareckhi-manqana-c77t`, … (rest from `sitemap/category/domestic-appliances-c16.xml`)
 
+## Whole catalog (2026-12-21)
+
+The user asked for every product of every store, not just the Phase 1 five
+categories. Sizes measured that day: Zoommer 6,202, ee ~13,700 (product
+sitemaps), kontakt ~8,700 (sitemap; the in-stock listing is smaller), pcshop
+4,222, alta via gamige 3,933 — ~36k products against ~6.7k before.
+
+How each store's catalog is found (gept/catalog.py), all within robots.txt:
+- **Zoommer**: `Products/v3` without `CategoryId` pages through everything
+  (222 pages of 28). Each product has Georgian `categoryName` (often a brand)
+  and `parentCategoryName`.
+- **alta via gamige**: `/api/search?storeType=electronics&store=Alta` without
+  `category` (197 pages of 20); each result has its gamige `category`. The first
+  run looks up the alta link + photo of every new product (~2,500 × 1 s, once).
+- **ee**: `sitemap.xml` → `/sitemap/category/*.xml` list the leaf categories
+  (`-c{id}t`), each under a Georgian and an English slug (~280 ids). One fetch
+  per id; ee's Crawl-delay 5 makes this the long pole (~1.5 h per run). Some
+  sitemap entries reuse a section id (`…-c16t`); fetching them is harmless
+  (products dedupe by id). A product's group comes from its own `categoryId`.
+- **kontakt**: `media/sitemap/sitemap_ge.xml` → 3 sub-sitemaps mixing product
+  URLs (one path segment) and category paths. Top sections and most second
+  level pages are landing pages with no cards; the walk descends until a page
+  lists products and takes that page whole (its brand/size children repeat it).
+  `/catalog/…` entries are skipped (robots.txt).
+- **pcshop**: `sitemap-taxonomy-product_cat.xml`; every English path has a
+  Georgian twin with the same products, so English leaves only (~145).
+
+Groups: `catalog.GROUPS` (20, Georgian names for the dashboard); rules are
+keyword regexes over the store's own names (English, Georgian, and the Latin
+transliterations in ee/kontakt URLs), most specific name first. Checked
+offline against every category name above before the first run.
+
 ## Implications for the build
 
 1. One `parse_products(json) -> list[Item]` shared by all stores; three thin fetchers.

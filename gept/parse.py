@@ -309,9 +309,13 @@ def next_data(html: str) -> dict:
     return json.loads(node.text())
 
 
+class NotAListing(ValueError):
+    """The page is not a product listing (e.g. an ee section page)."""
+
+
 def listing_from_html(html: str) -> dict:
     """The listing envelope ({products, productsCount, ...}) embedded in a category page."""
     listing = next_data(html)["props"]["pageProps"].get("initialListingData")
     if listing is None:
-        raise ValueError("page has no initialListingData (not a leaf category?)")
+        raise NotAListing("page has no initialListingData (not a leaf category?)")
     return listing

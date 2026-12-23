@@ -9,15 +9,19 @@ import argparse
 import json
 import logging
 import os
+import re
 import sys
 import time
+from collections import Counter
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import fetch, telegram
-from .config import CATEGORIES, COUNTS_FILE, DEFAULT_STORES, LAST_SUCCESS_FILE
+from . import catalog, fetch, telegram
+from .config import CATEGORIES, COUNTS_FILE, DEFAULT_STORES, LAST_SUCCESS_FILE, WHOLE_CATALOG
 from .parse import Item, parse_gamige, parse_kontakt, parse_pcshop, parse_products
 from .quality import count_issues
 
@@ -43,6 +47,40 @@ def collect(
                "pcshop": fetch.pcshop}[store]
     parse = {"alta_gamige": parse_gamige, "kontakt": parse_kontakt, "pcshop": parse_pcshop}.get(store, parse_products)
 
+    def take(category: str | None, ref, pages: Iterable[dict], label: Callable[[dict], str] | None = None) -> int:
+        """Add one listing's products to `items` (the first listing a product
+        shows up in wins) and return how many it listed. category=None: each
+        product's group comes from catalog.classify(label(product))."""
+        seen: set[str] = set()
+        reported = None
+        try:
+            for n, page in enumerate(pages, start=1):
+                if dump:
+                    dump.mkdir(parents=True, exist_ok=True)
+                    name = re.sub(r"[^\w.-]", "_", str(ref))
+                    (dump / f"{name}_page{n}.json").write_text(json.dumps(page, ensure_ascii=False))
+                reported = page.get("productsCount")
+                raw = page.get("products") or []
+                parsed = parse(store, category or "", raw)
+                if category is None:
+                    group = {str(p["id"]): catalog.classify(label(p)) for p in raw}
+                    parsed = [replace(i, category=group[i.store_product_id]) for i in parsed]
+                page_ids = {i.store_product_id for i in parsed}
+                if n > 1 and page_ids and page_ids <= seen:
+                    raise RuntimeError(f"page {n} only repeats earlier products; pagination is broken")
+                for item in parsed:
+                    items.setdefault(item.store_product_id, item)
+                seen |= page_ids
+        except Exception as e:
+            e.add_note(f"after {len(seen)} items")
+            raise
+        if reported is not None and len(seen) != reported:
+            log.warning(
+                "%s %s %s: %d unique items but productsCount=%d (catalogue changed mid-run?)",
+                store, category or "catalog", ref, len(seen), reported,
+            )
+        return len(seen)
+
     with ExitStack() as stack:
         client = stack.enter_context(fetch.http_client())
         if store == "alta_gamige":
@@ -52,39 +90,45 @@ def collect(
 
         for category, refs in CATEGORIES[store].items():
             for ref in refs:
-                seen: set[str] = set()
-                reported = None
                 try:
-                    for n, page in enumerate(pages_for(ref), start=1):
-                        if dump:
-                            dump.mkdir(parents=True, exist_ok=True)
-                            (dump / f"{ref}_page{n}.json").write_text(json.dumps(page, ensure_ascii=False))
-                        reported = page.get("productsCount")
-                        parsed = parse(store, category, page.get("products") or [])
-                        page_ids = {i.store_product_id for i in parsed}
-                        if n > 1 and page_ids and page_ids <= seen:
-                            raise RuntimeError(f"page {n} only repeats earlier products; pagination is broken")
-                        for item in parsed:
-                            items.setdefault(item.store_product_id, item)
-                        seen |= page_ids
+                    n = take(category, ref, pages_for(ref))
                 except Exception:
-                    log.exception("%s %s %s failed after %d items", store, category, ref, len(seen))
+                    log.exception("%s %s %s failed", store, category, ref)
                     failures.append(f"{store}/{category}/{ref}")
                     continue
-                log.info("%s %s %s: %d items", store, category, ref, len(seen))
-                if not seen:
+                log.info("%s %s %s: %d items", store, category, ref, n)
+                if not n:
                     # A configured category that lists nothing means a moved
                     # category or a broken parser, never a normal run.
                     log.error("%s %s %s: 0 items", store, category, ref)
                     failures.append(f"{store}/{category}/{ref}")
                     continue
-                if reported is not None and len(seen) != reported:
-                    log.warning(
-                        "%s %s %s: %d unique items but productsCount=%d (catalogue changed mid-run?)",
-                        store, category, ref, len(seen), reported,
-                    )
                 if counts is not None:
-                    counts[f"{store}/{category}/{ref}"] = len(seen)
+                    counts[f"{store}/{category}/{ref}"] = n
+
+        if store in WHOLE_CATALOG:
+            # Everything else the store lists. Categories found at run time may
+            # be empty, so 0 items there is normal; a listing that errors still
+            # fails the run, like a configured one.
+            before, listings, catalog_failures = len(items), 0, []
+            try:
+                for ref, pages, label in catalog.sources(
+                    store, client, throttle, CATEGORIES[store], known or {}, catalog_failures
+                ):
+                    try:
+                        take(None, ref, pages, label)
+                        listings += 1
+                    except Exception:
+                        log.exception("%s catalog %s failed", store, ref)
+                        catalog_failures.append(f"{store}/catalog/{ref}")
+            except Exception:
+                log.exception("%s: finding the catalog's categories failed", store)
+                catalog_failures.append(f"{store}/catalog")
+            log.info("%s catalog: %d more items from %d listings", store, len(items) - before, listings)
+            failures += catalog_failures
+            if counts is not None and not catalog_failures:
+                for group, n in Counter(i.category for i in items.values()).items():
+                    counts[f"{store}/group/{group}"] = n
     return items, failures
 
 

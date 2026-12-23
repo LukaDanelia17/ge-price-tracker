@@ -82,6 +82,7 @@ def fake_ee(monkeypatch):
     def install(**by_slug):
         listings.update(by_slug)
         monkeypatch.setattr(run, "CATEGORIES", {"ee": {"tvs": list(listings)}})
+        monkeypatch.setattr(run, "WHOLE_CATALOG", set())  # configured categories only
         monkeypatch.setattr(run.fetch, "ee", lambda client, throttle, slug: iter(listings[slug]))
 
     return install
