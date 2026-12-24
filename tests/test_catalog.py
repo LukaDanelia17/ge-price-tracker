@@ -211,3 +211,36 @@ def test_whole_catalog_fetchers_drop_the_category_filter():
     list(fetch.gamige_alta(client, Throttle(0), None))
     assert "CategoryId" not in seen[0] and "category" not in seen[1]
     assert seen[1]["store"] == "Alta"
+
+
+@pytest.mark.parametrize("name, group, expected", [
+    ("ყავის აპარატი DeLonghi ECAM450.65.S", "small_appliances", "coffee_machines"),
+    ("Philips EP2220/10 Coffee Machine", "other", "coffee_machines"),
+    ("DELONGHI ECAM470.85.MB", "small_appliances", "coffee_machines"),
+    ("Xiaomi Mijia Capsule Coffee Machine Black", "small_appliances", "coffee_machines"),
+    ("ელექტრო ყავის მადუღარა ILITEK IL-4345", "home", "coffee_machines"),
+    ("Melitta Filter Coffee Machine Epour 1024-11EU", "small_appliances", "coffee_machines"),
+    ("NIVONA Coffee Machine Cleaning Tablet NIRT 701", "small_appliances", "small_appliances"),
+    ("ყავის აპარატის წყლის ფილტრი DeLonghi DLSC200", "accessories", "accessories"),
+    ("DeLonghi Coffee Machine Glasses (DLSC310)", "accessories", "accessories"),
+    ("ყავის მარცვლები Lavazza Espresso 500g", "home", "home"),
+    ("Melitta Coffee Grinder Molino Black", "small_appliances", "small_appliances"),
+    ("ყავის მადუღარა Ardesto AR0806AGS", "home", "home"),            # a stovetop pot
+    ("DeLonghi Kettle Brillante Black KBJ2001.BK", "small_appliances", "small_appliances"),
+    ("ყავის აპარატი DeLonghi ECAM450.65.S", "smartphones", "smartphones"),  # configured categories stay
+    ("DeLonghi Magnifica Evo (ECAM290.42.TB)", "small_appliances", "coffee_machines"),  # no "coffee" word
+    ("Nespresso Vertuo Pop Black", "small_appliances", "coffee_machines"),
+    ("DELONGHI EXAM420.55.GR", "other", "coffee_machines"),
+    ("UGREEN EC705 Car Charger 130W Grey", "accessories", "accessories"),      # a code, no coffee brand
+    ("კერამოგრანიტი Cicogres P ESSENZA MIEL MAT", "diy", "diy"),
+    ("პლინტუსი Salag NGF galician oak", "diy", "diy"),
+    ("ელექტრო ჩოპერი Arshia EC116-2617 1.5ლ", "small_appliances", "small_appliances"),
+    ("ფილტრის ყავის აპარატი Melitta Epos 1024-04EU", "small_appliances", "coffee_machines"),
+    ("Beko CEG 5331 X Bean to Cup Coffee Maker", "small_appliances", "coffee_machines"),
+    ("Electrolux E6EC1-6BST Espresso", "small_appliances", "coffee_machines"),
+    ("Smeg TSF01EGMEU", "small_appliances", "small_appliances"),            # a toaster
+    ("Massif Irish Coffee Table", "home", "home"),
+    ("DeLonghi Alicia Latte EMF2.BK", "small_appliances", "coffee_machines"),
+])
+def test_coffee_machines_get_their_own_group(name, group, expected):
+    assert catalog.refine(group, name) == expected

@@ -22,6 +22,10 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   keep those categories; everything else is found at run time (gept/catalog.py:
   sitemaps for ee/kontakt/pcshop, the unfiltered listing for Zoommer and
   gamige) and sorted into ~20 shared groups by keyword rules (catalog.GROUPS).
+  Coffee machines (2026-12-24, user's request) are their own group, picked by
+  product name (catalog.refine): "coffee machine" words, or a coffee brand +
+  model line (DeLonghi Magnifica, Nespresso Vertuo…); accessories, beans,
+  grinders, kettles and stovetop pots stay out.
 - ultra.ge (checked 2026-12-08): Cloudflare managed challenge (403) on every
   request, robots.txt included, and gamige has no Ultra → not collected.
 - gorgia.ge (checked 2026-12-24): behind Cloudflare it answers every request

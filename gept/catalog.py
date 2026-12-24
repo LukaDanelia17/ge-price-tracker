@@ -37,6 +37,7 @@ GROUPS = {
     "audio": "დინამიკები და აუდიო",
     "photo_video": "ფოტო, ვიდეო, პროექტორები",
     "smart_home": "ჭკვიანი სახლი",
+    "coffee_machines": "ყავის აპარატები",
     "small_appliances": "წვრილი ტექნიკა",
     "climate": "გათბობა და გაგრილება",
     "personal_care": "თავის მოვლა",
@@ -489,3 +490,45 @@ def _pitstop(client, throttle):
         for path in listing:
             yield path, _unless_gone("pitstopmoto", path, fetch.pitstop(client, throttle, path)), \
                 lambda p, g=group: [f"={g}"]
+
+
+# Coffee machines get their own group (user's request, 2026-12-24), picked by
+# product name since stores file them with kettles, accessories or promos.
+# A name counts if it says it's a machine (or carries a machine model code)
+# and isn't an accessory, coffee, a grinder, a manual pot or a kettle.
+COFFEE_MACHINE = re.compile(
+    r"ყავის (აპარატი|მანქანა)|ელექტრო ყავის მადუღარა|coff?ee? ?(machine|maker)|coffeemaker"
+    r"|espresso( coffee)? (machine|maker)|capsule espresso|bean to cup|ესპრესო(ს)? აპარატ",
+    re.I)
+# Machines often go by brand + model line alone ("DeLonghi Magnifica Evo",
+# "Nespresso Vertuo"). A line or code only counts next to a coffee brand,
+# since codes like EC705 or words like Essenza also name chargers and tiles.
+COFFEE_BRAND = re.compile(
+    r"de.?longhi|philips|saeco|krups|\bjura\b|melitta|nivona|nespresso|siemens|bosch|smeg|\bsage\b"
+    r"|breville|beko|gaggia|electrolux|tchibo|dolce gusto|russell hobbs|sencor|\beta\b|xiaomi|dreame|ardesto|franko",
+    re.I)
+COFFEE_LINE = re.compile(
+    r"\b(ecam|exam|etam|epam|esam)\s?\d|\bec ?\d{3}\b|\bep ?\d{4}\b|\bhd ?87\d\d|\bea ?8\d\d|\bnicr ?\d"
+    r"|magnifica|dinamica|eletta|rivelia|primadonna|specialista|dedica|stilosa|perfetto|lattego"
+    r"|xelsis|picobaristo|granaroma|evidence|barista t|caffeo|avanza|latticia|purista|\beq\.?\s?\d"
+    r"|vertuo|essenza|inissia|pixie|citiz|lattissima|creatista|genio s|piccolo xs|mini me|\becf ?\d"
+    r"|bambino|barista express|\bcep ?\d|\bceg ?\d|\bfcm-?\d|\bses ?\d{4}|\be6ec\d|alicia|\bemf ?\d",
+    re.I)
+COFFEE_NOT_MACHINE = re.compile(
+    r"\bbag\b|ჩანთ|clean|გამწმენდ|საწმენდ|tablet|ტაბლეტ|აბები|liquid|ხსნარ|container|კონტეინერ"
+    r"|filterbag|ფილტრი\b|ფილტრები|water ?filter|cartridge|კარტრიჯ|decalk|descal|ნადებ|\bmug|(?<!to )\bcups?\b|ჭიქ"
+    r"|glass|ლამბაქ|ფინჯან|milk (lance|frother|system)|რძის|upgrade set|beans|ground coffee|capsules"
+    r"|კაფსულები|grinder|საფქვავ|kettle|ჩაიდან|toaster|ტოსტერ|stand|სადგამ|tamper|french press|პრესი"
+    r"|მარცვლ|ნაწილ|სათადარიგო|\bdlsc\d",
+    re.I)
+# Groups a coffee machine may be filed under before this refinement.
+COFFEE_FROM = {"small_appliances", "home", "accessories", "diy", "other"}
+
+
+def refine(group: str, name: str | None) -> str:
+    """A product's group after the name-based refinements (coffee machines)."""
+    text = name or ""
+    machine = COFFEE_MACHINE.search(text) or (COFFEE_BRAND.search(text) and COFFEE_LINE.search(text))
+    if group in COFFEE_FROM and machine and not COFFEE_NOT_MACHINE.search(text):
+        return "coffee_machines"
+    return group
