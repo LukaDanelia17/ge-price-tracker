@@ -1,0 +1,217 @@
+[
+ {
+  "id": 20298,
+  "name": "AXOR APEX დახურული ჩაფხუტი TURBINE BLUE",
+  "permalink": "https://dreamride.ge/product/axor-apex-%e1%83%93%e1%83%90%e1%83%ae%e1%83%a3%e1%83%a0%e1%83%a3%e1%83%9a%e1%83%98-%e1%83%a9%e1%83%90%e1%83%a4%e1%83%ae%e1%83%a3%e1%83%a2%e1%83%98-turbine-blue/",
+  "on_sale": true,
+  "is_in_stock": true,
+  "is_purchasable": true,
+  "type": "simple",
+  "prices": {
+   "price": "35000",
+   "regular_price": "45000",
+   "sale_price": "35000",
+   "price_range": null,
+   "currency_code": "GEL",
+   "currency_symbol": "₾",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ",",
+   "currency_thousand_separator": "",
+   "currency_prefix": "",
+   "currency_suffix": " ₾"
+  },
+  "categories": [
+   {
+    "id": 162,
+    "name": "ჩაფხუტები",
+    "slug": "helmets-2"
+   },
+   {
+    "id": 227,
+    "name": "აქცია",
+    "slug": "%e1%83%90%e1%83%a5%e1%83%aa%e1%83%98%e1%83%90"
+   },
+   {
+    "id": 206,
+    "name": "დახურული ჩაფხუტი",
+    "slug": "daxuruli-chapxutebi"
+   },
+   {
+    "id": 205,
+    "name": "ფასდაკლებები",
+    "slug": "%e1%83%a4%e1%83%90%e1%83%a1%e1%83%93%e1%83%90%e1%83%99%e1%83%9a%e1%83%94%e1%83%91%e1%83%94%e1%83%91%e1%83%98"
+   }
+  ],
+  "images": [
+   {
+    "src": "https://dreamride.ge/wp-content/uploads/2026/07/TurbineBlackBlue_2_900x.webp"
+   }
+  ]
+ },
+ {
+  "id": 21476,
+  "name": "MOTOWOLF მეტალის სამაგრი WIRELESS დამტენით სარკის MDL2828B",
+  "permalink": "https://dreamride.ge/product/motowolf-%e1%83%9b%e1%83%94%e1%83%a2%e1%83%90%e1%83%9a%e1%83%98%e1%83%a1-%e1%83%a1%e1%83%90%e1%83%9b%e1%83%90%e1%83%92%e1%83%a0%e1%83%98-wireless-%e1%83%93%e1%83%90%e1%83%9b%e1%83%a2%e1%83%94%e1%83%9c/",
+  "on_sale": false,
+  "is_in_stock": false,
+  "is_purchasable": true,
+  "type": "simple",
+  "prices": {
+   "price": "13000",
+   "regular_price": "13000",
+   "sale_price": "13000",
+   "price_range": null,
+   "currency_code": "GEL",
+   "currency_symbol": "₾",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ",",
+   "currency_thousand_separator": "",
+   "currency_prefix": "",
+   "currency_suffix": " ₾"
+  },
+  "categories": [
+   {
+    "id": 182,
+    "name": "მობილურის დამჭერები",
+    "slug": "%e1%83%9b%e1%83%9d%e1%83%91%e1%83%98%e1%83%9a%e1%83%a3%e1%83%a0%e1%83%98%e1%83%a1-%e1%83%93%e1%83%90%e1%83%9b%e1%83%ad%e1%83%94%e1%83%a0%e1%83%94%e1%83%91%e1%83%98"
+   },
+   {
+    "id": 186,
+    "name": "USB CHARGER",
+    "slug": "usb-charger"
+   },
+   {
+    "id": 185,
+    "name": "დამჭერი დამტენით",
+    "slug": "%e1%83%93%e1%83%90%e1%83%9b%e1%83%ad%e1%83%94%e1%83%a0%e1%83%98-%e1%83%93%e1%83%90%e1%83%9b%e1%83%a2%e1%83%94%e1%83%9c%e1%83%98%e1%83%97"
+   },
+   {
+    "id": 183,
+    "name": "ღია დამჭერი",
+    "slug": "%e1%83%a6%e1%83%98%e1%83%90-%e1%83%93%e1%83%90%e1%83%9b%e1%83%ad%e1%83%94%e1%83%a0%e1%83%98"
+   }
+  ],
+  "images": [
+   {
+    "src": "https://dreamride.ge/wp-content/uploads/2026/11/4f181d1d-de98-42ef-b69c-80911871c2d2.png"
+   }
+  ]
+ },
+ {
+  "id": 20243,
+  "name": "AXOR APEX სარკისებრი ვიზორი",
+  "permalink": "https://dreamride.ge/product/axor-apex-%e1%83%a1%e1%83%90%e1%83%a0%e1%83%99%e1%83%98%e1%83%a1%e1%83%94%e1%83%91%e1%83%a0%e1%83%98-%e1%83%95%e1%83%98%e1%83%96%e1%83%9d%e1%83%a0%e1%83%98/",
+  "on_sale": false,
+  "is_in_stock": true,
+  "is_purchasable": true,
+  "type": "simple",
+  "prices": {
+   "price": "10000",
+   "regular_price": "10000",
+   "sale_price": "10000",
+   "price_range": null,
+   "currency_code": "GEL",
+   "currency_symbol": "₾",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ",",
+   "currency_thousand_separator": "",
+   "currency_prefix": "",
+   "currency_suffix": " ₾"
+  },
+  "categories": [
+   {
+    "id": 221,
+    "name": "ვიზორები",
+    "slug": "%e1%83%95%e1%83%98%e1%83%96%e1%83%9d%e1%83%a0%e1%83%94%e1%83%91%e1%83%98"
+   },
+   {
+    "id": 206,
+    "name": "დახურული ჩაფხუტი",
+    "slug": "daxuruli-chapxutebi"
+   },
+   {
+    "id": 162,
+    "name": "ჩაფხუტები",
+    "slug": "helmets-2"
+   }
+  ],
+  "images": [
+   {
+    "src": "https://dreamride.ge/wp-content/uploads/2026/05/Apex_20Visor_20Mercury.png"
+   }
+  ]
+ },
+ {
+  "id": 28376,
+  "name": "VECTOR 2 CARBON HELMET",
+  "permalink": "https://husky.ge/product/vector-2-carbon-helmet/",
+  "on_sale": false,
+  "is_in_stock": true,
+  "is_purchasable": true,
+  "type": "variable",
+  "prices": {
+   "price": "104000",
+   "regular_price": "104000",
+   "sale_price": "104000",
+   "price_range": null,
+   "currency_code": "GEL",
+   "currency_symbol": "₾",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ".",
+   "currency_thousand_separator": ",",
+   "currency_prefix": "₾",
+   "currency_suffix": ""
+  },
+  "categories": [
+   {
+    "id": 108,
+    "name": "ტანსაცმელი",
+    "slug": "clothes"
+   },
+   {
+    "id": 107,
+    "name": "ჩაფხუტები",
+    "slug": "helmets"
+   }
+  ],
+  "images": [
+   {
+    "src": "https://husky.ge/wp-content/uploads/2026/01/3pw25000010x.png"
+   }
+  ]
+ },
+ {
+  "id": 47511,
+  "name": "Yamaha MT15 155cc",
+  "permalink": "https://scootscoot.ge/product/yamaha-mt15-standard/",
+  "on_sale": true,
+  "is_in_stock": true,
+  "is_purchasable": true,
+  "type": "simple",
+  "prices": {
+   "price": "709000",
+   "regular_price": "749000",
+   "sale_price": "709000",
+   "price_range": null,
+   "currency_code": "GEL",
+   "currency_symbol": "₾",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ".",
+   "currency_thousand_separator": ",",
+   "currency_prefix": "₾",
+   "currency_suffix": ""
+  },
+  "categories": [
+   {
+    "id": 42,
+    "name": "Motorcycles",
+    "slug": "motorcycles"
+   }
+  ],
+  "images": [
+   {
+    "src": "https://scootscoot.ge/wp-content/uploads/2020/10/color_06-e1699366595341.webp"
+   }
+  ]
+ }
+]

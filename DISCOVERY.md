@@ -174,6 +174,28 @@ JSON API. We read alta.ge's prices from here instead of hitting alta directly.
   - large appliances — **pcshop doesn't sell them** (PC/electronics store)
   - ≈ 25 requests per run.
 
+## trendhome.ge (discovered and built 2026-12-24)
+
+- robots.txt: `User-agent: * / Disallow:` (everything allowed). No Cloudflare.
+- The site is a React single-page app (`/static/js/main.*.js`); the bundle's
+  API client uses base `/api` on the same host. Storefront endpoints, all
+  open JSON without auth:
+  - `GET /api/products?offset=N&limit=16` → `{count, next, previous, results,
+    price_max}`; 16 per page (limit honored), `next` is the following offset.
+  - `GET /api/categories/` → 5 top categories (Decoration, Furniture, New Year,
+    Tableware, plus "Christmas Decorations" seen on one product), with
+    subcategories.
+  - `GET /api/products/{id}` (detail; not used — the list has everything).
+- Product fields: `id`, `name` (English, often generic: "CHRISTMAS TREES"),
+  `name_i18n.ka` (Georgian, descriptive), `price`, `original_price` (equals
+  `price` when there's no sale), `discount_percentage` (0/10/20/30 on
+  2026-12-24), `stock` (int), `image`, `category`/`subcategory` (+ `_i18n`),
+  `dimensions`, `variants` (none on 2026-12-24; the site reads price and stock
+  per variant when present — revisit if they appear).
+- Product page: `https://trendhome.ge/products/{id}`.
+- Size on 2026-12-24: 159 products (10 requests), 88 on sale, 24 out of stock.
+  Home goods, not electronics: all go to group `home`.
+
 ## ultra.ge (checked 2026-12-08) — blocked, not built
 
 - **Every** request from our honest UA, `robots.txt` included, gets Cloudflare's
@@ -281,3 +303,39 @@ offline against every category name above before the first run.
   The direct Playwright Alta fetcher was removed (it was the Cloudflare
   workaround we'd declined); alta's own category IDs above are now just a record.
   Large appliances = ee + alta_gamige.
+
+## Building-materials stores (2026-12-24)
+
+- **domino.com.ge** — CS-Cart, server-rendered. robots.txt allows `*` (blocks
+  AI-training bots by name). The homepage menu has 16 top categories
+  (`/products/<slug>/`), each listing its subcategories' products, 48 a page,
+  paginated by path `/page-N/`. Card data in a hidden `data-cpga-*` span.
+  First crawl: 37,423 products, practically all in stock (the listing seems to
+  show in-stock items). Group = the top category (diy / home / climate /
+  hobby); only `home-appliances` goes through the generic rules.
+- **citadeli.com** — Laravel, server-rendered `/ka/products?page=N`, 20 a page,
+  ~174 pages, 2,189 unique products. Card breadcrumb (`ul.cat`) gives the
+  Georgian categories; heating/cooling → climate, garden → home, rest → diy.
+- **gorgia.ge** — CS-Cart behind Cloudflare: empty 200 bodies for every
+  request but robots.txt (sitemap included) → not collected.
+
+## Moto gear stores (2026-12-24)
+
+- **dreamride.ge**, **husky.ge** — WordPress/WooCommerce. Public Store API
+  `/wp-json/wc/store/v1/products?per_page=100&page=N` (X-WP-Total /
+  X-WP-TotalPages headers): 469 and 753 products. Prices in minor units.
+- **scootscoot.ge** — WooCommerce for bikes only (71 via the Store API);
+  equipment & accessories (651, 304 of them helmets) are a custom post type
+  loaded by `/ekipireba-aqsesuarebi/` from `/wp-json/ss/v1/items` in one list
+  (fields t=title, u=url, p=price, s=sale, o=old, c/m=categories, img).
+- **rbola.ge** — Storera platform, server-rendered. robots.txt `User-agent: *` /
+  `Disallow: /` (Google, Bing, Facebook, Storera's own bot allowed by name);
+  collected by the user's decision. 25 menu categories (/categories), all
+  products at /products?page=N (~21 pages × 24). First crawl: 486 products,
+  178 helmets, 347 with a struck price.
+- **pitstopmoto.ge** — custom PHP; listings at `/ka/store/<cat>_<id>/…`, 20
+  cards a page, `?p=N` (p=0/1/none = first page; past the end = no cards).
+  robots.txt `Disallow: /*?p=`; collected by the user's decision. Menu at
+  /ka/store/equipment lists every category; equipment ~28 pages, helmets ~18,
+  parts & accessories ~147, motorcycles under motorcycle_26/style_130 and
+  bicycle_195 (the motorcycle_26 page itself shows no cards).

@@ -17,7 +17,7 @@ import httpx
 
 from . import fetch
 from .fetch import Throttle, get_with_retry
-from .parse import NotAListing
+from .parse import NotAListing, woo_categories
 
 log = logging.getLogger("gept")
 
@@ -40,7 +40,10 @@ GROUPS = {
     "small_appliances": "წვრილი ტექნიკა",
     "climate": "გათბობა და გაგრილება",
     "personal_care": "თავის მოვლა",
+    "diy": "მშენებლობა და რემონტი",
     "home": "სახლი, ავეჯი, ბაღი",
+    "helmets": "მოტო ჩაფხუტები",
+    "moto_gear": "მოტო ეკიპირება და ნაწილები",
     "hobby": "ჰობი და ტრანსპორტი",
     "other": "სხვა",
 }
@@ -82,6 +85,8 @@ _RULES = [
     # Words from product names, which decide only when none of the store's category
     # names matched: ee files some products under a promo category alone ("ონლაინ
     # ექსკლუზივი", "ციფრული ტექნიკა (აუთლეტი)"). Before computers ("Thermal Mug").
+    # trendhome.ge's own categories (English): all home goods.
+    ("home", r"^(decoration|furniture|tableware|new year|christmas decorations)$"),
     ("home", r"\bmugs?\b|\bthermos\b|თერმოს|towel|blanket|napkin|tablecloth|table runner|mirror(?!less)|strainer"
              r"|peeler|კატის|ძაღლის|სააბაზანო|საპნის|კალათ"),
     ("personal_care", r"skin treatment|cosmetic|toothbrush|zubni|nasal care|" + _w("face")),
@@ -168,6 +173,8 @@ def classify(names: Iterable[str | None]) -> str:
     ("…/monitorebi/asus") falls back to its parent ("monitorebi")."""
     for name in names:
         text = (name or "").lower()
+        if text.startswith("=") and text[1:] in GROUPS:
+            return text[1:]  # the store's own category already says which group ("=diy")
         for group, pattern in RULES:
             if pattern.search(text):
                 return group
@@ -226,6 +233,23 @@ def sources(
         yield from _kontakt(client, throttle, refs, errors)
     elif store == "pcshop":
         yield from _pcshop(client, throttle, refs)
+    elif store == "trendhome":
+        # Its five top categories are all home goods; the leaf ("Glasses") would mislead.
+        yield "all", fetch.trendhome(client, throttle), lambda p: [p.get("category"), p.get("subcategory"), p.get("name")]
+    elif store == "domino":
+        yield from _domino(client, throttle)
+    elif store == "pitstopmoto":
+        yield from _pitstop(client, throttle)
+    elif store == "rbola":
+        yield from _rbola(client, throttle)
+    elif store in ("dreamride", "husky", "scootscoot"):
+        host = f"{store}.ge"
+        yield "all", fetch.woo(client, throttle, host), _moto_label
+        if store == "scootscoot":
+            yield "equipment", fetch.scootscoot_items(client, throttle), _moto_label
+    elif store == "citadeli":
+        # One listing; each card has its Georgian category breadcrumb, leaf first.
+        yield "all", fetch.citadeli(client, throttle), lambda p: [_citadeli_group(p.get("categories", []))]
     else:
         raise ValueError(f"no whole-catalog source for {store}")
 
@@ -334,3 +358,134 @@ def _pcshop(client: httpx.Client, throttle: Throttle, configured: set[str]) -> I
             continue
         parts = path.split("/")[::-1]
         yield path, _unless_gone("pcshop", path, fetch.pcshop(client, throttle, path)), lambda p, parts=parts: parts
+
+
+DOMINO_TOP = re.compile(r'href="https://www\.domino\.com\.ge/products/([^/"]+)/"')
+
+
+def _domino(client: httpx.Client, throttle: Throttle) -> Iterator[Source]:
+    """domino's top categories from its homepage menu (a top category lists
+    its subcategories' products, so these cover the catalog; the sitemaps are
+    partly stale). Each product's group comes from its own Georgian category,
+    then the top category's slug."""
+    throttle.wait()
+    home = get_with_retry(client, "https://www.domino.com.ge/").text
+    tops = sorted({unquote(m) for m in DOMINO_TOP.findall(home)})
+    if not tops:
+        raise RuntimeError("domino homepage menu lists no categories; layout changed?")
+    log.info("domino: %d top categories in the menu", len(tops))
+    for top in tops:
+        forced = _domino_group(top)
+        yield top, _unless_gone("domino", top, fetch.domino(client, throttle, top)), \
+            (lambda p, g=forced: [f"={g}"]) if forced else \
+            (lambda p, top=top: [p.get("category"), top, p.get("name"), "=small_appliances"])
+
+
+# Building-materials stores: their own top categories decide the group, since
+# generic word rules misfire there ("ხმის იზოლაცია" is insulation, not audio).
+# Only domino's home-appliances menu goes through the usual rules.
+DOMINO_GROUPS = [
+    ("diy", r"^(ხელსაწყოები|სანტექნიკა|building-materials|electrical-goods|floor-coverings|tile"
+            r"|საღებავები|doors-windows)"),
+    ("home", r"^(gardening|furniture|household-goods|decorative-goods|ახალი-წელი)"),
+    ("hobby", r"^auto-products"),
+    ("climate", r"^climatic-equipments"),
+]
+
+
+def _domino_group(top: str) -> str | None:
+    return next((g for g, pat in DOMINO_GROUPS if re.search(pat, top)), None)
+
+
+def _citadeli_group(categories: list) -> str:
+    text = " ".join(categories)
+    if re.search(r"გათბობ|გაგრილებ|კონდიციონ|რადიატორ|გამაცხელებ", text):
+        return "=climate"
+    if re.search(r"ბაღ", text):
+        return "=home"
+    return "=diy"
+
+
+# Moto stores: helmets are what we watch most, so they get their own group;
+# helmet add-ons (visors, intercoms, balaclavas, goggles) and the rest of the
+# gear go to moto_gear; the bikes themselves to hobby (transport).
+MOTO_BIKE = re.compile(r"motorcycle|scooter|მოტოციკლ|სკუტერ|მოპედ|ველოსიპედ|e-?bike|snowmobile|კვადროციკლ")
+HELMET_ADDON = re.compile(r"ჩაფხუტის აქსესუარ|ვიზორ|visor|ინტერკომ|intercom|ბალაკლავ|ნიღ|goggle|სათვალ")
+HELMET = re.compile(r"ჩაფხუტ|helmet")
+GEAR = re.compile(r"აქსესუარ|ნაწილ|ეკიპირ|ტანსაცმ|ხელთათმან|ქურთუკ|საბურავ")
+
+
+def _moto_label(p: dict) -> list[str]:
+    cats = " | ".join(woo_categories(p)).lower()
+    if HELMET_ADDON.search(cats):
+        return ["=moto_gear"]
+    if HELMET.search(cats) or (not cats and HELMET.search((p.get("name") or p.get("t") or "").lower())):
+        return ["=helmets"]
+    if MOTO_BIKE.search(cats) and not GEAR.search(cats):
+        return ["=hobby"]
+    return ["=moto_gear"]
+
+
+RBOLA_CAT = re.compile(r'href="(?:https://(?:www\.)?rbola\.ge)?/categories/([^"/?]+)"[^>]*>(.*?)</a>', re.S)
+HELMET_BRANDS = re.compile(r"^(nolan|agv|shark|shoei|arai|hjc|ls2|mt helmets|axor|ilm)$")
+
+
+def _rbola_rank(name: str) -> int:
+    """Crawl order, since a product keeps the first listing it shows up in:
+    helmet add-ons first (so a visor never counts as a helmet), then helmet
+    types, then helmet brands, then the rest."""
+    n = name.lower()
+    if HELMET_ADDON.search(n) or re.search(r"კომუნიკაც|საქარე", n):
+        return 0
+    if HELMET.search(n) or "მოდულარ" in n:
+        return 1
+    return 2 if HELMET_BRANDS.match(n.strip()) else 3
+
+
+def _rbola(client, throttle):
+    throttle.wait()
+    menu = get_with_retry(client, "https://rbola.ge/categories").text
+    cats: dict[str, str] = {}
+    for path, label in RBOLA_CAT.findall(menu):
+        text = re.sub(r"<[^>]+>|\s+", " ", label).strip()
+        if text:
+            cats.setdefault(unquote(path), text)
+    if not cats:
+        raise RuntimeError("rbola category menu is empty; layout changed?")
+    log.info("rbola: %d categories in the menu", len(cats))
+    for path, name in sorted(cats.items(), key=lambda kv: _rbola_rank(kv[1])):
+        group = "helmets" if _rbola_rank(name) in (1, 2) else "moto_gear"
+        yield name, _unless_gone("rbola", name, fetch.rbola(client, throttle, f"categories/{path}")), \
+            lambda p, g=group: [f"={g}"]
+    # Everything, for products filed under no menu category.
+    yield "all", fetch.rbola(client, throttle, "products"), \
+        lambda p: ["=helmets" if HELMET.search((p.get("name") or "").lower()) else "=moto_gear"]
+
+
+PITSTOP_CAT = re.compile(r'href="(?:https://pitstopmoto\.ge)?(/ka/store/[A-Za-z0-9_&-]+_\d+(?:/+[A-Za-z0-9_&-]+_\d+)*)/?"')
+PITSTOP_ADDON = re.compile(r"/(visor|balaclava|bluetooth|goggle)_\d+$", re.I)
+
+
+def _pitstop(client, throttle):
+    """pitstopmoto.ge: the store menu's categories, in an order that settles
+    each product's group (first listing wins): helmet add-ons (visors,
+    balaclavas, intercoms, goggles) → helmets → motorcycles & bicycles (their
+    top page shows no cards, so their subcategories) → every other top
+    category (equipment, parts & accessories, …). Gift cards are skipped."""
+    throttle.wait()
+    menu = get_with_retry(client, "https://pitstopmoto.ge/ka/store/equipment").text
+    paths = sorted({re.sub(r"/+", "/", m) for m in PITSTOP_CAT.findall(menu)})
+    if not paths:
+        raise RuntimeError("pitstopmoto store menu is empty; layout changed?")
+    helmets = [p for p in paths if re.search(r"/helmets_\d+$", p, re.I)]
+    addons = [p for p in paths if PITSTOP_ADDON.search(p) and "/helmets_" in p.lower()]
+    bikes = [p for p in paths if p.count("/") == 4 and "/motorcycle_" in p]
+    tops = [p for p in paths if p.count("/") == 3 and not re.search(r"/(motorcycle|gift-ideas)_", p)]
+    if not helmets:
+        raise RuntimeError("pitstopmoto menu has no helmets category; layout changed?")
+    log.info("pitstopmoto: %d helmet add-on, %d helmet, %d bike, %d other listings",
+             len(addons), len(helmets), len(bikes), len(tops))
+    for group, listing in (("moto_gear", addons), ("helmets", helmets), ("hobby", bikes), ("moto_gear", tops)):
+        for path in listing:
+            yield path, _unless_gone("pitstopmoto", path, fetch.pitstop(client, throttle, path)), \
+                lambda p, g=group: [f"={g}"]

@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import catalog, fetch, telegram
 from .config import CATEGORIES, COUNTS_FILE, DEFAULT_STORES, LAST_SUCCESS_FILE, WHOLE_CATALOG
-from .parse import Item, parse_gamige, parse_kontakt, parse_pcshop, parse_products
+from .parse import Item, parse_gamige, parse_kontakt, parse_citadeli, parse_domino, parse_pcshop, parse_products, parse_trendhome, parse_woo, parse_rbola
 from .quality import count_issues
 
 log = logging.getLogger("gept")
@@ -44,8 +44,12 @@ def collect(
     failures: list[str] = []
     throttle = fetch.new_throttle(store)
     fetcher = {"zoommer": fetch.zoommer, "ee": fetch.ee, "alta_gamige": fetch.gamige_alta, "kontakt": fetch.kontakt,
-               "pcshop": fetch.pcshop}[store]
-    parse = {"alta_gamige": parse_gamige, "kontakt": parse_kontakt, "pcshop": parse_pcshop}.get(store, parse_products)
+               "pcshop": fetch.pcshop, "trendhome": fetch.trendhome, "domino": fetch.domino,
+               "citadeli": fetch.citadeli, "dreamride": fetch.woo, "husky": fetch.woo,
+               "scootscoot": fetch.woo, "rbola": fetch.rbola, "pitstopmoto": fetch.pitstop}[store]
+    parse = {"alta_gamige": parse_gamige, "kontakt": parse_kontakt, "pcshop": parse_pcshop,
+             "trendhome": parse_trendhome, "domino": parse_domino, "citadeli": parse_citadeli,
+             "dreamride": parse_woo, "husky": parse_woo, "scootscoot": parse_woo, "rbola": parse_rbola, "pitstopmoto": parse_rbola}.get(store, parse_products)
 
     def take(category: str | None, ref, pages: Iterable[dict], label: Callable[[dict], str] | None = None) -> int:
         """Add one listing's products to `items` (the first listing a product

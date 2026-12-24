@@ -358,7 +358,7 @@ dialog[open] { animation: pop .22s ease; }
 <main class="wrap">
   <section class="hero">
     <div>
-      <p class="eyebrow">ელექტრონიკის 4 ქართული მაღაზია · ფასები დღეში ორჯერ</p>
+      <p class="eyebrow">13 ქართული მაღაზია · ფასები დღეში ორჯერ</p>
       <h1>„ფასდაკლება“ <s>ყოველთვის</s> ნამდვილი არ არის.</h1>
       <p class="sub">ვინიშნავთ ფასებს და ვამოწმებთ, მართლა იაფდება თუ არა ნივთი, როცა მაღაზია „ძველ ფასს“ გადახაზავს.</p>
       <label class="search">
@@ -446,7 +446,7 @@ dialog[open] { animation: pop .22s ease; }
   </section>
 
   <footer>
-    <p>zoommer.ge-ს, ee.ge-ს, kontakt.ge-სა და pcshop.ge-ს ფასებს პირდაპირ მაღაზიების საიტებიდან ვიღებთ (kontakt.ge-ზე მხოლოდ მარაგში
+    <p>zoommer.ge-ს, ee.ge-ს, kontakt.ge-ს, pcshop.ge-ს, trendhome.ge-ს, domino.com.ge-ს, citadeli.com-ის, dreamride.ge-ს, husky.ge-ს, scootscoot.ge-ს, rbola.ge-სა და pitstopmoto.ge-ს ფასებს პირდაპირ მაღაზიების საიტებიდან ვიღებთ (kontakt.ge-ზე მხოლოდ მარაგში
       არსებული ნივთები ჩანს). alta.ge-ს ფასები მოდის <a href="https://gamige.com" target="_blank" rel="noopener">gamige.com</a>-იდან,
       რადგან alta.ge ავტომატურ წვდომას ზღუდავს.</p>
     <p>ინფორმაცია საორიენტაციოა: ფასს ვამოწმებთ დღეში ორჯერ, ამიტომ მოკლე დროით შეცვლილი ფასი შეიძლება გამოგვრჩეს.
@@ -502,7 +502,7 @@ dialog[open] { animation: pop .22s ease; }
 const $ = id => document.getElementById(id);
 const D = JSON.parse($("data").textContent);
 const products = new Map(D.products.map(p => [String(p[0]), p]));
-const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge", pcshop: "pcshop.ge"};
+const STORE = {ee: "ee.ge", zoommer: "zoommer.ge", alta_gamige: "alta.ge", kontakt: "kontakt.ge", pcshop: "pcshop.ge", trendhome: "trendhome.ge", domino: "domino.com.ge", citadeli: "citadeli.com", dreamride: "dreamride.ge", husky: "husky.ge", scootscoot: "scootscoot.ge", rbola: "rbola.ge", pitstopmoto: "pitstopmoto.ge"};
 const STORE_SRC = {alta_gamige: "ფასები gamige.com-იდან"};
 const CAT = D.cats || {smartphones: "ტელეფონები", laptops: "ლეპტოპები", tvs: "ტელევიზორები",
                        headphones: "ყურსასმენები", large_appliances: "მსხვილი ტექნიკა"};

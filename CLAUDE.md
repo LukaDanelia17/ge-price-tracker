@@ -7,7 +7,11 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
 
 ## Scope (do not expand without asking)
 - Stores: zoommer.ge, ee.ge, kontakt.ge (added 2026-11-11), pcshop.ge (added
-  2026-12-08) fetched directly.
+  2026-12-08), trendhome.ge (added 2026-12-24; home decor, not electronics),
+  domino.com.ge and citadeli.com (added 2026-12-24; building materials, tools,
+  garden, some appliances), dreamride.ge, husky.ge and scootscoot.ge (added
+  2026-12-24; moto gear, helmets in their own group), rbola.ge and pitstopmoto.ge
+  (see below) fetched directly.
   alta.ge is NOT fetched directly:
   Cloudflare blocks automated access and we don't work around it. Its prices
   come second-hand from gamige.com's open comparison API (store id
@@ -20,6 +24,25 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   gamige) and sorted into ~20 shared groups by keyword rules (catalog.GROUPS).
 - ultra.ge (checked 2026-12-08): Cloudflare managed challenge (403) on every
   request, robots.txt included, and gamige has no Ultra → not collected.
+- gorgia.ge (checked 2026-12-24): behind Cloudflare it answers every request
+  but robots.txt (sitemap, home, categories) with an empty 200 page for our
+  honest User-Agent → treated as blocked, not collected; no workaround.
+- rbola.ge (2026-12-24): robots.txt `User-agent: *` + `Disallow: /` (only named
+  search/social bots allowed). The user decided to collect it anyway — the one
+  store where robots.txt is not followed; still honest User-Agent, 1 req/s,
+  listing pages only. Storera server-rendered HTML: menu categories from
+  /categories then /products, ?page=N; key = /products/<id or slug>; struck
+  line-through span = old_price; no stock on cards → in_stock NULL. Visor/
+  balaclava/intercom categories are crawled before helmet ones (first listing wins).
+- pitstopmoto.ge (2026-12-24): robots.txt `Disallow: /*?p=` blocks paging; the
+  user decided to collect it anyway (like rbola: honest User-Agent, 1 req/s,
+  listing pages only). Custom PHP, `/ka/store/<cat>_<id>?p=N` from 1 until an
+  empty page. Card price block: sale → NPR price + PRA struck (VIS); no sale →
+  only PRP visible; a 0.00 sale price (site glitch) → regular price. No stock
+  → NULL. Order: helmet add-ons, helmets, bikes, other top categories.
+  Status 2026-12-24: first crawl got 3,160 products, then 429 at ~200
+  requests and 403 for every page → removed from DEFAULT_STORES (not
+  scheduled); retry by hand later at 2 s/req. Don't work around the block.
 - Out of scope: cross-store product matching, browser extension, user accounts, UI
 
 ## Data collection rules
@@ -27,7 +50,8 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   prices come from (JSON API > embedded JSON/JSON-LD > HTML) BEFORE writing a scraper.
 - Prefer httpx; Playwright only if blocked or JS-only rendering.
 - Scrape category listing pages, not individual product pages.
-- Max ~1 req/sec per store, honest User-Agent, respect robots.txt.
+- Max ~1 req/sec per store, honest User-Agent, respect robots.txt (exceptions,
+  by the user's decision: rbola.ge, pitstopmoto.ge paging).
 - Capture both current price and crossed-out old_price, plus stock status.
 - old_price = `previousPrice` only; `hasDiscount`/`discountAmount` are unreliable.
 - in_stock: `storageQuantity > 0` (ee); NULL for Zoommer (no stock field) and
@@ -46,6 +70,31 @@ Black Friday (27 Nov 2026), publish a "fake discount" report, measure reaction.
   buyable just mirrors price > 0. The real alta.ge link is resolved once per
   product from /api/product/{id} (reused from the DB after that, so steady-state
   runs stay light). Attribute gamige as the source in any report.
+- trendhome: its storefront JSON API `/api/products?offset=N&limit=16` (robots.txt
+  allows all). old_price = `original_price` only when above `price` (equal = no
+  sale); in_stock = `stock > 0`; buyable = price > 0 and in stock (inferred: the
+  site shows "out of stock" at 0, there's no buy-button flag). Name = Georgian
+  `name_i18n.ka` plus `dimensions` (same-named trees differ only in size). No
+  configured categories: the whole store is one listing, all in group `home`;
+  an empty listing fails the run.
+- domino: CS-Cart server-rendered category HTML. Top categories from the homepage
+  menu (each lists its subcategories' products), paginated by path `/page-N/`.
+  Card: hidden `data-cpga-*` span (id, name, link, Georgian category, price);
+  old_price = struck `ty-list-price` when above the price; in_stock =
+  `ty-qty-in-stock` → true, `ty-qty-out-of-stock` → false; buyable = cart button
+  and price > 0. robots.txt allows all (blocks AI-training bots by name; we're not one).
+- citadeli: Laravel server-rendered `/ka/products?page=N` (20 a page, whole store).
+  `span.price` / `span.old_price` (either order); `out_of_stock` → in_stock false;
+  "order only" cards have no price → price NULL, not buyable.
+- dreamride, husky, scootscoot: WooCommerce Store API
+  `/wp-json/wc/store/v1/products?per_page=100&page=N` (robots.txt blocks only
+  add-to-cart/admin). Prices in minor units; old_price = `regular_price` when
+  above `price`; in_stock = `is_in_stock`; buyable = `is_purchasable` and in
+  stock and price > 0. scootscoot's equipment (helmets etc.) is its own post
+  type: one JSON list `/wp-json/ss/v1/items` (t, u, p, s, o): sale `s` < `p`
+  → price s, old p; else old = `o` when above `p`; no stock field → NULL.
+  Group from the store's categories: helmets (not visors/intercoms/
+  balaclavas/goggles → moto_gear), bikes → hobby, rest → moto_gear.
 - buyable (all stores): `not disableBuyButton and not onSaleSoon and price > 0`.
 - Keep raw hasDiscount / discountAmount / discountPercent in price_changes.
 - products.image_url: the listing's photo (zoommer/ee `imageUrl`, kontakt/pcshop card

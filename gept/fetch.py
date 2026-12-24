@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterator
 import httpx
 
 from .config import DELAY, MAX_PAGES, USER_AGENT
-from .parse import kontakt_listing, listing_from_html, pcshop_listing
+from .parse import pitstop_listing, rbola_listing, citadeli_listing, domino_listing, kontakt_listing, listing_from_html, pcshop_listing
 
 log = logging.getLogger(__name__)
 
@@ -57,9 +57,12 @@ def get_with_retry(client: httpx.Client, url: str, **kwargs) -> httpx.Response:
     for wait in (*RETRY_WAITS, None):
         try:
             r = get_bounded(client, url, **kwargs)
-            if r.status_code < 500 or wait is None:
+            if (r.status_code < 500 and r.status_code != 429) or wait is None:
                 r.raise_for_status()
                 return r
+            if r.status_code == 429:  # rate limited: back off at least as long as asked
+                after = r.headers.get("Retry-After", "")
+                wait = max(wait, int(after)) if after.isdigit() and int(after) <= 600 else max(wait, 60)
             log.warning("%s: HTTP %d, retrying in %ds", url, r.status_code, wait)
         except httpx.TransportError as e:
             if wait is None:
@@ -241,5 +244,123 @@ def pcshop(client: httpx.Client, throttle: Throttle, path: str) -> Iterator[dict
     log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
 
 
+TRENDHOME_PAGE_SIZE = 16  # the site's own page size
+
+
+def trendhome(client: httpx.Client, throttle: Throttle, category: str | None = None) -> Iterator[dict]:
+    """trendhome.ge's whole catalog from its storefront JSON API
+    (/api/products?offset=N, open, robots.txt allows everything). `category`
+    is unused: the store is one listing. The store has nothing but this
+    listing, so an empty first page is an error, not an empty category."""
+    def fetch_page(page: int) -> dict:
+        throttle.wait()
+        params = {"offset": (page - 1) * TRENDHOME_PAGE_SIZE, "limit": TRENDHOME_PAGE_SIZE}
+        r = get_with_retry(client, "https://trendhome.ge/api/products", params=params)
+        data = r.json()
+        if page == 1 and not data.get("results"):
+            raise RuntimeError("trendhome lists no products; API changed?")
+        return {"products": data.get("results") or [], "productsCount": data.get("count") or 0}
+
+    return paginate(fetch_page, TRENDHOME_PAGE_SIZE)
+
+
+def domino(client: httpx.Client, throttle: Throttle, path: str) -> Iterator[dict]:
+    """domino.com.ge (CS-Cart) category pages, page by page via the path
+    /page-N/ (the site's own links) until there's no "next". A top category
+    lists its subcategories' products too."""
+    base = f"https://www.domino.com.ge/products/{path.strip('/')}/"
+    for page in range(1, MAX_PAGES + 1):
+        throttle.wait()
+        r = get_with_retry(client, base if page == 1 else f"{base}page-{page}/")
+        listing = domino_listing(r.text)
+        yield {"products": listing["products"], "productsCount": None}
+        if not listing["next"] or not listing["products"]:
+            return
+    log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
+
+
+def citadeli(client: httpx.Client, throttle: Throttle, category: str | None = None) -> Iterator[dict]:
+    """citadeli.com's whole catalog: /ka/products?page=N (20 a page, robots.txt
+    allows all) until there's no next page. `category` is unused. An empty
+    first page is an error: this listing is the whole store."""
+    for page in range(1, MAX_PAGES + 1):
+        throttle.wait()
+        r = get_with_retry(client, "https://citadeli.com/ka/products", params={"page": page})
+        listing = citadeli_listing(r.text, page)
+        if page == 1 and not listing["products"]:
+            raise RuntimeError("citadeli lists no products; layout changed?")
+        yield {"products": listing["products"], "productsCount": None}
+        if not listing["next"] or not listing["products"]:
+            return
+    log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
+
+
 def new_throttle(store: str) -> Throttle:
     return Throttle(DELAY[store])
+
+
+WOO_PAGE_SIZE = 100
+
+
+def woo(client: httpx.Client, throttle: Throttle, host: str) -> Iterator[dict]:
+    """A WooCommerce store's whole catalog from its public Store API
+    (/wp-json/wc/store/v1/products, 100 a page; the robots.txt files only
+    block add-to-cart and admin paths). Total pages come from X-WP-TotalPages.
+    An empty store is an error: the store has nothing but this listing."""
+    for page in range(1, MAX_PAGES + 1):
+        throttle.wait()
+        r = get_with_retry(client, f"https://{host}/wp-json/wc/store/v1/products",
+                           params={"per_page": WOO_PAGE_SIZE, "page": page})
+        products = r.json()
+        if page == 1 and not products:
+            raise RuntimeError(f"{host} lists no products; Store API changed?")
+        yield {"products": products, "productsCount": int(r.headers.get("X-WP-Total") or 0)}
+        if page >= int(r.headers.get("X-WP-TotalPages") or 1) or not products:
+            return
+    log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
+
+
+def scootscoot_items(client: httpx.Client, throttle: Throttle) -> Iterator[dict]:
+    """scootscoot.ge's equipment & accessories (helmets, gloves, …): not
+    WooCommerce products but its own post type, all in one JSON list that its
+    /ekipireba-aqsesuarebi/ page loads (/wp-json/ss/v1/items)."""
+    throttle.wait()
+    items = get_with_retry(client, "https://scootscoot.ge/wp-json/ss/v1/items").json()
+    if not items:
+        raise RuntimeError("scootscoot equipment list is empty; endpoint changed?")
+    yield {"products": items, "productsCount": len(items)}
+
+
+def rbola(client: httpx.Client, throttle: Throttle, path: str) -> Iterator[dict]:
+    """rbola.ge (Storera) listing pages: /categories/<id or slug> or /products
+    (everything), ?page=N until there's no next link. rbola's robots.txt
+    disallows all but named search/social bots; the user decided on 2026-12-24
+    to collect it anyway (honest User-Agent, 1 req/s, listing pages only)."""
+    for page in range(1, MAX_PAGES + 1):
+        throttle.wait()
+        r = get_with_retry(client, f"https://rbola.ge/{path.strip('/')}", params={"page": page})
+        listing = rbola_listing(r.text, page)
+        yield {"products": listing["products"], "productsCount": None}
+        if not listing["next"] or not listing["products"]:
+            return
+    log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
+
+
+def pitstop(client: httpx.Client, throttle: Throttle, path: str) -> Iterator[dict]:
+    """pitstopmoto.ge category pages: ?p=N from 1 (p=0, p=1 and no p are all
+    the first page) until a page has no cards. robots.txt disallows `/*?p=`;
+    the user decided on 2026-12-24 to collect it anyway (honest User-Agent,
+    1 req/s, listing pages only). Stops too if a page repeats the previous one."""
+    previous = None
+    for page in range(1, MAX_PAGES + 1):
+        throttle.wait()
+        r = get_with_retry(client, f"https://pitstopmoto.ge{path}", params={"p": page})
+        products = pitstop_listing(r.text)
+        ids = [p["id"] for p in products]
+        if not products or ids == previous:
+            if page == 1:
+                yield {"products": [], "productsCount": 0}
+            return
+        previous = ids
+        yield {"products": products, "productsCount": None}
+    log.warning("stopped at MAX_PAGES=%d", MAX_PAGES)
