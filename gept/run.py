@@ -68,7 +68,7 @@ def collect(
                 parsed = parse(store, category or "", raw)
                 if category is None:
                     group = {str(p["id"]): catalog.classify(label(p)) for p in raw}
-                    parsed = [replace(i, category=group[i.store_product_id]) for i in parsed]
+                    parsed = [replace(i, category=catalog.refine(group[i.store_product_id], i.name)) for i in parsed]
                 page_ids = {i.store_product_id for i in parsed}
                 if n > 1 and page_ids and page_ids <= seen:
                     raise RuntimeError(f"page {n} only repeats earlier products; pagination is broken")
