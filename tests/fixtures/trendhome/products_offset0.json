@@ -1,0 +1,182 @@
+{
+ "count": 159,
+ "next": "/api/products?offset=16",
+ "previous": null,
+ "results": [
+  {
+   "id": 220747352,
+   "name": "CHRISTMAS TREES",
+   "description": "",
+   "price": 602.0,
+   "image": "https://trendhome.ge/uploads/9ddf92dd5b8e43508a50339c2f345b3b.webp",
+   "images": [
+    "https://trendhome.ge/uploads/9ddf92dd5b8e43508a50339c2f345b3b.webp",
+    "https://trendhome.ge/uploads/0dc13547810941d4827ebf5dcc162233.webp",
+    "https://trendhome.ge/uploads/18f1a1c1ea434332b6042e952f8eb8cb.webp"
+   ],
+   "category": "New Year",
+   "subcategory": "Christmas Tree",
+   "stock": 3,
+   "rating": 0.0,
+   "discount_percentage": 30,
+   "original_price": 860.0,
+   "dimensions": "სიმაღლე 210-სმ, სიგანე 110-სმ",
+   "color": "",
+   "material": "100% სილიკონი",
+   "attributes": null,
+   "room_preview_enabled": false,
+   "videos": null,
+   "variants": null,
+   "default_variant_id": null,
+   "delivery_fee_tbilisi": 10.0,
+   "delivery_fee_region": 18.0,
+   "name_i18n": {
+    "en": "CHRISTMAS TREES",
+    "ka": "ნაძვის ხე ჩაშენებული განათებით და მორით, 100% სილიკონი"
+   },
+   "description_i18n": {
+    "en": "",
+    "ka": ""
+   },
+   "category_i18n": {
+    "en": "New Year",
+    "ka": "ახალი წელი"
+   },
+   "subcategory_i18n": {
+    "en": "Christmas Tree",
+    "ka": "ნაძვის ხე"
+   }
+  },
+  {
+   "id": 1691428239,
+   "name": "CHRISTMAS TREES",
+   "description": "",
+   "price": 791.0,
+   "image": "https://trendhome.ge/uploads/f15ec5531ca74af1aa6e1cb3a6f48a9a.webp",
+   "images": [
+    "https://trendhome.ge/uploads/f15ec5531ca74af1aa6e1cb3a6f48a9a.webp",
+    "https://trendhome.ge/uploads/25697d975ff546f395befa263c7e29c5.webp",
+    "https://trendhome.ge/uploads/18f1a1c1ea434332b6042e952f8eb8cb.webp"
+   ],
+   "category": "New Year",
+   "subcategory": "Christmas Tree",
+   "stock": 0,
+   "rating": 0.0,
+   "discount_percentage": 30,
+   "original_price": 1130.0,
+   "dimensions": "სიმაღლე 250-სმ, სიგანე 130-სმ",
+   "color": "",
+   "material": "100% სილიკონი",
+   "attributes": null,
+   "room_preview_enabled": false,
+   "videos": null,
+   "variants": null,
+   "default_variant_id": null,
+   "delivery_fee_tbilisi": 15.0,
+   "delivery_fee_region": 18.0,
+   "name_i18n": {
+    "en": "CHRISTMAS TREES",
+    "ka": "ნაძვის ხე ჩაშენებული განათებით და მორით, 100% სილიკონი"
+   },
+   "description_i18n": {
+    "en": "",
+    "ka": ""
+   },
+   "category_i18n": {
+    "en": "New Year",
+    "ka": "ახალი წელი"
+   },
+   "subcategory_i18n": {
+    "en": "Christmas Tree",
+    "ka": "ნაძვის ხე"
+   }
+  },
+  {
+   "id": 553758520,
+   "name": " Tea Cup (6 pcs)",
+   "description": "Ceramic tea cup and saucer -6 piece",
+   "price": 75.0,
+   "image": "https://trendhome.ge/uploads/760754757be641cfb4e4e10a0e23b350.webp",
+   "images": [
+    "https://trendhome.ge/uploads/cc2ac11e604a4ac2bcc5d859bdb380ff.webp",
+    "https://trendhome.ge/uploads/33a90ce237c546589b2ebab8ffee6503.webp"
+   ],
+   "category": "Tableware",
+   "subcategory": "Cups",
+   "stock": 12,
+   "rating": 0.0,
+   "discount_percentage": 0,
+   "original_price": 75.0,
+   "dimensions": "",
+   "color": "",
+   "material": "Ceramic",
+   "attributes": null,
+   "room_preview_enabled": false,
+   "videos": null,
+   "variants": null,
+   "default_variant_id": null,
+   "delivery_fee_tbilisi": null,
+   "delivery_fee_region": null,
+   "name_i18n": {
+    "en": " Tea Cup (6 pcs)",
+    "ka": "ყავის ფინჯანი (6 ცალი)"
+   },
+   "description_i18n": {
+    "en": "Ceramic tea cup and saucer -6 piece",
+    "ka": "ელეგანტური კერამიკის ჩაის ფინჯანი - 6 ცალი"
+   },
+   "category_i18n": {
+    "en": "Tableware",
+    "ka": "ჭურჭელი"
+   },
+   "subcategory_i18n": {
+    "en": "Cups",
+    "ka": "ფინჯნები"
+   }
+  },
+  {
+   "id": 1074289387,
+   "name": "METAL TEA TABLE",
+   "description": "Metal coffee table",
+   "price": 139.0,
+   "image": "https://trendhome.ge/uploads/f6e5ee661f48438dab0b3bad6f9625bd.webp",
+   "images": [
+    "https://trendhome.ge/uploads/9b31998265c441588d56169b24764b8a.webp",
+    "https://trendhome.ge/uploads/22fe7c57c1fd4760a25b0bed5abc4796.webp"
+   ],
+   "category": "Furniture",
+   "subcategory": "",
+   "stock": 9,
+   "rating": 0.0,
+   "discount_percentage": 0,
+   "original_price": 139.0,
+   "dimensions": "52x40",
+   "color": "Black and Gold",
+   "material": "Metal",
+   "attributes": null,
+   "room_preview_enabled": true,
+   "videos": null,
+   "variants": null,
+   "default_variant_id": null,
+   "delivery_fee_tbilisi": null,
+   "delivery_fee_region": null,
+   "name_i18n": {
+    "en": "METAL TEA TABLE",
+    "ka": "მეტალის მაგიდა"
+   },
+   "description_i18n": {
+    "en": "Metal coffee table",
+    "ka": "მეტალის მაგიდა"
+   },
+   "category_i18n": {
+    "en": "Furniture",
+    "ka": "ავეჯი"
+   },
+   "subcategory_i18n": {
+    "en": "",
+    "ka": ""
+   }
+  }
+ ],
+ "price_max": 810.0
+}

@@ -174,6 +174,28 @@ JSON API. We read alta.ge's prices from here instead of hitting alta directly.
   - large appliances — **pcshop doesn't sell them** (PC/electronics store)
   - ≈ 25 requests per run.
 
+## trendhome.ge (discovered and built 2026-12-24)
+
+- robots.txt: `User-agent: * / Disallow:` (everything allowed). No Cloudflare.
+- The site is a React single-page app (`/static/js/main.*.js`); the bundle's
+  API client uses base `/api` on the same host. Storefront endpoints, all
+  open JSON without auth:
+  - `GET /api/products?offset=N&limit=16` → `{count, next, previous, results,
+    price_max}`; 16 per page (limit honored), `next` is the following offset.
+  - `GET /api/categories/` → 5 top categories (Decoration, Furniture, New Year,
+    Tableware, plus "Christmas Decorations" seen on one product), with
+    subcategories.
+  - `GET /api/products/{id}` (detail; not used — the list has everything).
+- Product fields: `id`, `name` (English, often generic: "CHRISTMAS TREES"),
+  `name_i18n.ka` (Georgian, descriptive), `price`, `original_price` (equals
+  `price` when there's no sale), `discount_percentage` (0/10/20/30 on
+  2026-12-24), `stock` (int), `image`, `category`/`subcategory` (+ `_i18n`),
+  `dimensions`, `variants` (none on 2026-12-24; the site reads price and stock
+  per variant when present — revisit if they appear).
+- Product page: `https://trendhome.ge/products/{id}`.
+- Size on 2026-12-24: 159 products (10 requests), 88 on sale, 24 out of stock.
+  Home goods, not electronics: all go to group `home`.
+
 ## ultra.ge (checked 2026-12-08) — blocked, not built
 
 - **Every** request from our honest UA, `robots.txt` included, gets Cloudflare's
@@ -209,6 +231,38 @@ JSON API. We read alta.ge's prices from here instead of hitting alta directly.
   - TVs `televizori-c73t` (253)
   - headphones `headphones-c134t`, `buds-c127t`, `earphones-c131t`, `yursasmenebi-c15t`
   - large appliances `macivari-c300t`, `sareckhi-manqana-c77t`, … (rest from `sitemap/category/domestic-appliances-c16.xml`)
+
+## Whole catalog (2026-12-21)
+
+The user asked for every product of every store, not just the Phase 1 five
+categories. Sizes measured that day: Zoommer 6,202, ee ~13,700 (product
+sitemaps), kontakt ~8,700 (sitemap; the in-stock listing is smaller), pcshop
+4,222, alta via gamige 3,933 — ~36k products against ~6.7k before.
+
+How each store's catalog is found (gept/catalog.py), all within robots.txt:
+- **Zoommer**: `Products/v3` without `CategoryId` pages through everything
+  (222 pages of 28). Each product has Georgian `categoryName` (often a brand)
+  and `parentCategoryName`.
+- **alta via gamige**: `/api/search?storeType=electronics&store=Alta` without
+  `category` (197 pages of 20); each result has its gamige `category`. The first
+  run looks up the alta link + photo of every new product (~2,500 × 1 s, once).
+- **ee**: `sitemap.xml` → `/sitemap/category/*.xml` list the leaf categories
+  (`-c{id}t`), each under a Georgian and an English slug (~280 ids). One fetch
+  per id; ee's Crawl-delay 5 makes this the long pole (~1.5 h per run). Some
+  sitemap entries reuse a section id (`…-c16t`); fetching them is harmless
+  (products dedupe by id). A product's group comes from its own `categoryId`.
+- **kontakt**: `media/sitemap/sitemap_ge.xml` → 3 sub-sitemaps mixing product
+  URLs (one path segment) and category paths. Top sections and most second
+  level pages are landing pages with no cards; the walk descends until a page
+  lists products and takes that page whole (its brand/size children repeat it).
+  `/catalog/…` entries are skipped (robots.txt).
+- **pcshop**: `sitemap-taxonomy-product_cat.xml`; every English path has a
+  Georgian twin with the same products, so English leaves only (~145).
+
+Groups: `catalog.GROUPS` (20, Georgian names for the dashboard); rules are
+keyword regexes over the store's own names (English, Georgian, and the Latin
+transliterations in ee/kontakt URLs), most specific name first. Checked
+offline against every category name above before the first run.
 
 ## Implications for the build
 
@@ -249,3 +303,39 @@ JSON API. We read alta.ge's prices from here instead of hitting alta directly.
   The direct Playwright Alta fetcher was removed (it was the Cloudflare
   workaround we'd declined); alta's own category IDs above are now just a record.
   Large appliances = ee + alta_gamige.
+
+## Building-materials stores (2026-12-24)
+
+- **domino.com.ge** — CS-Cart, server-rendered. robots.txt allows `*` (blocks
+  AI-training bots by name). The homepage menu has 16 top categories
+  (`/products/<slug>/`), each listing its subcategories' products, 48 a page,
+  paginated by path `/page-N/`. Card data in a hidden `data-cpga-*` span.
+  First crawl: 37,423 products, practically all in stock (the listing seems to
+  show in-stock items). Group = the top category (diy / home / climate /
+  hobby); only `home-appliances` goes through the generic rules.
+- **citadeli.com** — Laravel, server-rendered `/ka/products?page=N`, 20 a page,
+  ~174 pages, 2,189 unique products. Card breadcrumb (`ul.cat`) gives the
+  Georgian categories; heating/cooling → climate, garden → home, rest → diy.
+- **gorgia.ge** — CS-Cart behind Cloudflare: empty 200 bodies for every
+  request but robots.txt (sitemap included) → not collected.
+
+## Moto gear stores (2026-12-24)
+
+- **dreamride.ge**, **husky.ge** — WordPress/WooCommerce. Public Store API
+  `/wp-json/wc/store/v1/products?per_page=100&page=N` (X-WP-Total /
+  X-WP-TotalPages headers): 469 and 753 products. Prices in minor units.
+- **scootscoot.ge** — WooCommerce for bikes only (71 via the Store API);
+  equipment & accessories (651, 304 of them helmets) are a custom post type
+  loaded by `/ekipireba-aqsesuarebi/` from `/wp-json/ss/v1/items` in one list
+  (fields t=title, u=url, p=price, s=sale, o=old, c/m=categories, img).
+- **rbola.ge** — Storera platform, server-rendered. robots.txt `User-agent: *` /
+  `Disallow: /` (Google, Bing, Facebook, Storera's own bot allowed by name);
+  collected by the user's decision. 25 menu categories (/categories), all
+  products at /products?page=N (~21 pages × 24). First crawl: 486 products,
+  178 helmets, 347 with a struck price.
+- **pitstopmoto.ge** — custom PHP; listings at `/ka/store/<cat>_<id>/…`, 20
+  cards a page, `?p=N` (p=0/1/none = first page; past the end = no cards).
+  robots.txt `Disallow: /*?p=`; collected by the user's decision. Menu at
+  /ka/store/equipment lists every category; equipment ~28 pages, helmets ~18,
+  parts & accessories ~147, motorcycles under motorcycle_26/style_130 and
+  bicycle_195 (the motorcycle_26 page itself shows no cards).

@@ -25,6 +25,7 @@ from typing import NamedTuple
 
 from export import read_env_file
 from gept import db
+from gept.catalog import GROUPS
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "dashboard" / "index.html"
@@ -205,6 +206,7 @@ def build(products: list[tuple], changes: list[tuple], now: datetime, runs: list
         "series": {pid: [[ms(t), num(p), num(o)] for t, p, o in rows] for pid, rows in series.items()},
         "images": {row[0]: images[row[0]] for row in catalog if row[0] in (images or {})},
         "perm_days": PERM_DAYS,
+        "cats": GROUPS,
     }
 
 
@@ -245,6 +247,7 @@ def report_data(data: dict) -> dict:
         "generated": data["generated"],
         "since": min((p[5] for p in data["products"]), default=data["generated"]),
         "perm_days": PERM_DAYS,
+        "cats": GROUPS,
         "stores": [{"store": s, "since": watched_since[s], **c} for s, c in sorted(stores.items())],
         # The three kinds of fake, each boldest first: no drop at all; the same sale taken
         # off and put back; the crossed-out price raised (by the most, relative). Then the

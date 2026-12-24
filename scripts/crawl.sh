@@ -37,7 +37,7 @@ done
 
 date -u +%Y-%m-%dT%H:%M:%S+00:00 > logs/last_attempt
 log="logs/crawl-$(date +%Y%m%d-%H%M).log"
-# Hold off idle sleep while crawling (ee alone takes ~15 minutes); this only
+# Hold off idle sleep while crawling (ee's whole catalog takes ~1.5 h); this only
 # lasts as long as the crawl and doesn't change any system setting.
 /usr/bin/caffeinate -is .venv/bin/python -m gept.run > "$log" 2>&1
 status=$?
